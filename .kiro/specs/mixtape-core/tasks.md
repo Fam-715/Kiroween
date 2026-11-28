@@ -218,19 +218,91 @@ and the track's strength, then skip a break and watch stability drop in the resp
   - _Requirements: 9.1–9.3, 9.4 (shadow figures only), 9.5, 9.6_
 
 If phase 2 slips, cut in this order: task 17 visuals (keep the condition text), then the
-lo-fi loop and rain in task 16 (keep brown noise), then the shelf polish in task 15.
+lo-fi loop and rain in task 16 (keep brown noise), then the shelf polish in task 15. If
+phase 3 slips, cut task 19.1 first, then the shelf planks in 19.3 (keep `TapeSpirit`).
 
 ### Phase 3: Ship (target: days 9–11)
+
+Task 19 (spooky atmosphere) is numbered after task 18 only because task 18 already existed.
+Do task 19 first, then task 18, so the deployed build and the demo video include it. Within
+task 19, do 19.1 and 19.2 before 19.3 (19.3 uses `TapeSpirit` from 19.2). Task 19 is
+frontend only, uses original inline SVG/CSS with Design-system colours (`tailwind.config.ts`
+tokens), and loads no image files (16.22, 16.23).
+
+- [ ] 19. Spooky atmosphere (Requirement 16)
+- [ ] 19.1 `SpookyDecor` footer in `Layout`
+  - Create `frontend/src/components/SpookyDecor/index.tsx`: an inline SVG strip with 3–5
+    candles with flickering flames (at most 8 Hz), 2–3 jack-o'-lanterns, and a corner spider
+    web with a spider that crawls along a strand after a random 8–20 s interval, re-picked
+    after each crawl. Fixed to the bottom of the viewport, `aria-hidden="true"`,
+    `pointer-events: none`, no text.
+  - Render it once in `Layout` (not per page). Add bottom padding via the CSS custom property
+    `--decor-h` (64px, 40px below a 640px breakpoint) so the strip never covers content.
+  - Use `useReducedMotion`: flames and spider render at their rest frame (same markup, no
+    animation).
+  - Tests (Vitest + RTL): the strip has `aria-hidden="true"`, `pointer-events: none` and no
+    text; it renders once in `Layout`; with reduced motion on, no flicker or crawl animation
+    is set.
+  - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.5, 16.6, 16.20, 16.22, 16.23_
+- [ ] 19.2 `TapeSpirit`, `domain/haunting.ts`, and placement on the J-card and the player
+  - Create `frontend/src/domain/haunting.ts` with the pure function
+    `figureFor(condition): "ghost" | "reaper" | "none"` (Haunted → "ghost", Dead →
+    "reaper", Mint/Worn/Warped → "none").
+  - Create `frontend/src/components/TapeSpirit/index.tsx` (`condition`, `reducedMotion`
+    props): an inline SVG drifting Tape ghost or a Reaper silhouette, or nothing. It renders
+    no text. Place it behind the tape on the J-card header and in the `CassettePlayer`
+    window (`absolute inset-0 -z-10`, the parent controls the stacking context). With
+    reduced motion on, the ghost drift and reaper sway are 0 and both render as a static
+    silhouette; the condition text stays visible.
+  - Remove the task 17 shadow figures from the player window and use `TapeSpirit` instead.
+  - Tests (Vitest + RTL): a ghost renders only for Haunted and a reaper only for Dead;
+    nothing renders for Mint, Worn and Warped on the J-card and the player; the condition
+    text is still shown; with reduced motion on, no drift or sway is set.
+  - _Requirements: 16.7, 16.8, 16.9, 16.10, 16.11, 16.20, 16.21, 16.22, 16.23, 16.24, 9.4_
+- [ ] 19.2a* Property test for `figureFor`
+  - fast-check test: **Property: the figure is a pure function of condition.**
+    `figureFor` is total over `Condition`, returns "ghost" for Haunted, "reaper" for Dead and
+    "none" for Mint, Worn and Warped, and gives the same figure for any strength 0–100 inside
+    a condition's band (mapping strength through `condition`).
+  - **Validates: Requirements 16.7, 16.8, 16.9**
+- [ ] 19.3 Wooden shelf UI in `TapeShelf` (depends on 19.2)
+  - Create `frontend/src/domain/shelfLayout.ts` with
+    `layoutShelf<T>(tapes, perPlank): T[][]` (pure; chunks in input order, fills each plank
+    before the next, `perPlank < 1` clamped to 1).
+  - Rebuild `TapeShelf` as a wooden bookshelf: inline SVG/CSS planks with a lighter top
+    face, a darker front edge and a cast shadow. Each tape stands on a plank as a spine
+    showing title, length and condition as text, using `ConditionText`. Compute `perPlank`
+    from the container width (`ResizeObserver` or breakpoint constant) and pass it to
+    `layoutShelf`.
+  - Render `TapeSpirit` (from 19.2) behind each spine. Keep the haunted look and "N due"
+    label (11.2), and render a Ghost tape translucent and labelled "Forgotten" with the
+    Reaper behind it (11.3, 16.12).
+  - Hover or focus pulls a spine slightly forward (Framer Motion). Click, Enter or Space
+    opens its J-card. Each spine is a keyboard-reachable link with a visible focus ring and
+    an `aria-label` with title, length and condition. With reduced motion on, use a static
+    highlight and no transform.
+  - Tests (Vitest + RTL): tapes render as spines on planks; more tapes than fit start a new
+    plank; Enter and click open the J-card; condition text is present for every tape; spines
+    have `aria-label`s; with reduced motion on, no movement is applied.
+  - _Requirements: 16.12, 16.13, 16.14, 16.15, 16.16, 16.17, 16.18, 16.19, 16.20, 16.21, 16.22, 16.23, 16.24, 11.1, 11.2, 11.3_
+- [ ] 19.3a* Property test for `shelfLayout`
+  - fast-check test: **Property: the shelf layout places every tape once, in order.** For any
+    list of tapes and any `perPlank ≥ 1`: concatenating the planks reproduces the input, no
+    plank holds more than `perPlank`, and no earlier plank has room while a later plank holds
+    tapes (every plank except the last is full).
+  - **Validates: Requirements 16.15, 16.16**
 
 - [ ] 18. Deploy and polish
   - Deploy backend (Render) with `ALLOW_TIME_WARP=true`, and frontend (Vercel). Set env vars.
   - Smoke test on desktop and phone (HTTPS microphone permission, Chrome speech, Firefox
-    typing fallback).
+    typing fallback). Also check the Decor strip does not cover buttons on a phone-width
+    viewport, and that the shelf, J-card and player show the Tape ghost for a Haunted tape
+    and the Reaper for a Dead one (sample tape plus time warp).
   - Write README setup steps and a judge guide (Demo mode, Load sample tape, Demo time warp).
   - Record the demo video using the sample tape and time warp, and capture screenshots for
     Devpost.
   - Deploy early (day 9 at the latest) and keep days 10–11 for polish and the write-up.
-  - _Requirements: all MVP_
+  - _Requirements: all MVP, 16_
 
 ## Optional (only if time allows, in priority order)
 
@@ -263,4 +335,3 @@ lo-fi loop and rain in task 16 (keep brown noise), then the shelf polish in task
 - [ ] O7. Mixtape trading
   - Read-only share link and "copy to my shelf"; no recordings, strengths or history shared.
   - _Requirements: 15.3, 15.4_
-

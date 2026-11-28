@@ -45,6 +45,16 @@ trading are Optional.
   1440 times faster than real time (1 day = 1 minute).
 - **Pending event**: a session event or recall that the frontend has not yet had confirmed
   by the API.
+- **Decor strip**: the decorative band along the bottom of every page, drawn with candles,
+  jack-o'-lanterns and a corner spider web with a spider.
+- **Tape ghost**: a small translucent ghost figure drawn behind a Haunted tape. It is
+  separate from a Ghost tape (see Ghost).
+- **Reaper silhouette**: a Grim Reaper silhouette drawn behind a Dead tape.
+- **Shelf plank**: one wooden shelf board of the bookshelf, holding up to a fixed number of
+  tape spines.
+- **Tape spine**: the J-card spine of a cassette standing on a shelf plank, showing the
+  title, length and condition.
+- **Design-system colours**: the colour tokens defined in `tailwind.config.ts`.
 
 ## Requirements
 
@@ -327,7 +337,8 @@ bad shape, so that the feedback is felt, not just read.
 2. WHILE a tape is Worn THEN the system SHALL add light tape hiss and slight reel wobble.
 3. WHILE a tape is Warped THEN the system SHALL add pitch wobble to audio, colour bleed and
    flicker to the player.
-4. WHILE a tape is Haunted THEN the system SHALL add shadow figures in the player window and
+4. WHILE a tape is Haunted THEN the system SHALL show the Tape ghost (Requirement 16.7)
+   behind the cassette in the player and
    (Optional — ship only if time allows) occasional ghost whispers (generated audio).
 5. WHERE the user has `prefers-reduced-motion` enabled THEN the system SHALL replace motion
    effects with static visual cues and SHALL keep the condition visible as text.
@@ -521,3 +532,68 @@ that I can study with friends.
 
 _Property (PBT): a shared plan contains no recall, strength or listener data; copying a shared
 plan creates a valid tape under Requirement 2 with all tracks unrecorded._
+
+### Requirement 16: Spooky atmosphere
+
+**User Story:** As a student, I want the app to feel like a haunted dorm room, with a
+decorated page edge, ghosts behind decaying tapes and a real wooden shelf, so that the
+spooky design shows how well I remember and makes studying more fun.
+
+#### Acceptance Criteria
+
+1. THE Decor strip SHALL appear along the bottom of every page and SHALL contain candles
+   with flickering flames, carved pumpkins (jack-o'-lanterns) and a corner spider web with a
+   small spider.
+2. WHEN a random interval of 8 to 20 seconds has passed, THE Decor strip SHALL animate the
+   spider crawling along the web.
+3. THE Decor strip SHALL be decorative only: it SHALL have `aria-hidden="true"` and
+   `pointer-events: none`, and SHALL contain no text.
+4. THE page layout SHALL add bottom padding at least equal to the height of the Decor strip,
+   so that the Decor strip does not cover any button or text.
+5. WHILE the viewport width is below 640 px, THE Decor strip SHALL be shorter than on wider
+   viewports, and the page bottom padding SHALL match the shorter height.
+6. THE candle flame flicker SHALL have a frequency of at most 8 Hz.
+7. WHILE a tape is Haunted, THE system SHALL show a Tape ghost drifting slowly behind that
+   tape.
+8. WHILE a tape is Dead, THE system SHALL show a Reaper silhouette behind that tape.
+9. WHILE a tape is Mint, Worn or Warped, THE system SHALL show neither a Tape ghost nor a
+   Reaper silhouette for that tape.
+10. THE system SHALL draw the Tape ghost and the Reaper silhouette behind the tape on the
+    shelf, on the J-card and in the player.
+11. WHILE a tape is Haunted, THE player SHALL show the Tape ghost behind the cassette, and
+    there SHALL be no separate shadow figures.
+12. WHILE a tape is a Ghost, THE shelf SHALL show the Reaper silhouette behind the translucent
+    "Forgotten" tape required by Requirement 11.3.
+13. THE shelf SHALL be drawn as a wooden bookshelf made of Shelf planks, each with a visible
+    front edge and a cast shadow.
+14. THE shelf SHALL show each tape standing on a Shelf plank as a Tape spine that displays
+    the tape's title, length and condition as text.
+15. THE shelf SHALL place several Tape spines on each Shelf plank.
+16. WHEN a Shelf plank holds as many Tape spines as fit across its width, THE shelf SHALL
+    place the next Tape spine on a new Shelf plank below it.
+17. WHEN the user hovers over or focuses a Tape spine, THE shelf SHALL pull that tape slightly
+    forward.
+18. WHEN the user clicks a Tape spine, or presses Enter or Space while it has focus, THE
+    system SHALL open that tape's J-card.
+19. THE Tape spine SHALL be reachable by keyboard, SHALL show a visible focus indicator and
+    SHALL have an `aria-label` that includes the tape's title, length and condition.
+20. WHERE the user has `prefers-reduced-motion` enabled, THE system SHALL draw the Decor
+    strip, Tape ghosts, Reaper silhouettes and Tape spines without flame flicker, spider
+    crawl, ghost drift or hover movement, and SHALL show the hover and focus states with a
+    static highlight instead.
+21. WHERE the user has `prefers-reduced-motion` enabled, THE system SHALL keep the condition
+    text of every tape visible and readable.
+22. THE Decor strip, Tape ghost, Reaper silhouette and Shelf planks SHALL be original inline
+    SVG or CSS drawings that use only Design-system colours.
+23. THE system SHALL NOT load any image file or external asset to draw the Decor strip, Tape
+    ghost, Reaper silhouette or Shelf planks.
+24. THE system SHALL show the condition of every tape as text, so that no tape condition is
+    shown only by a Tape ghost, a Reaper silhouette or colour.
+
+_Property (PBT): the figure shown behind a tape is a pure function of its condition: Tape
+ghost for Haunted, Reaper silhouette for Dead, none for Mint, Worn and Warped, and the same
+result for any strength inside a condition band. For any list of tapes and any plank
+capacity of at least 1, the shelf layout places every tape exactly once, keeps the input
+order, puts at most the capacity on each plank, and fills each plank before starting the
+next. With reduced motion on, every animation setting for the flame, spider, ghost and hover
+is 0. Flame flicker frequency is never above 8 Hz._
