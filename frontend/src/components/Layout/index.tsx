@@ -6,6 +6,7 @@ import { getSettings } from "../../api/tapes";
 import CassettePlayer from "../CassettePlayer";
 import JCard from "../JCard";
 import Recorder from "../Recorder";
+import SpookyDecor from "../SpookyDecor";
 import SettingsPanel, { DemoModeBadge, TimeWarpBadge } from "../Settings";
 import TapeShelf from "../TapeShelf";
 
@@ -66,7 +67,10 @@ export default function Layout() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-plum-950 text-ink font-type flex flex-col">
+    <div
+      className="min-h-screen bg-plum-950 text-ink font-type flex flex-col"
+      style={{ paddingBottom: "var(--decor-h)" }}
+    >
       <a className="skip-link" href="#main-content">
         Skip to main content
       </a>
@@ -107,6 +111,7 @@ export default function Layout() {
           Record what you learned. Forget it, and the tape remembers…
         </p>
       </footer>
+      <SpookyDecor />
     </div>
   );
 }

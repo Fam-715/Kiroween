@@ -230,7 +230,7 @@ frontend only, uses original inline SVG/CSS with Design-system colours (`tailwin
 tokens), and loads no image files (16.22, 16.23).
 
 - [ ] 19. Spooky atmosphere (Requirement 16)
-- [ ] 19.1 `SpookyDecor` footer in `Layout`
+- [x] 19.1 `SpookyDecor` footer in `Layout`
   - Create `frontend/src/components/SpookyDecor/index.tsx`: an inline SVG strip with 3–5
     candles with flickering flames (at most 8 Hz), 2–3 jack-o'-lanterns, and a corner spider
     web with a spider that crawls along a strand after a random 8–20 s interval, re-picked
