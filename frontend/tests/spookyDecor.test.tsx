@@ -50,9 +50,14 @@ describe("SpookyDecor (task 19.1)", () => {
     expect(strip.textContent).toBe("");
   });
 
-  it("renders once in Layout", () => {
+  it("renders once in Layout, in normal flow after the footer", () => {
     render(<App />);
-    expect(screen.getAllByTestId("spooky-decor")).toHaveLength(1);
+    const strips = screen.getAllByTestId("spooky-decor");
+    expect(strips).toHaveLength(1);
+    expect(strips[0].className).not.toContain("fixed");
+    const footer = document.querySelector("footer")!;
+    expect(footer.compareDocumentPosition(strips[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(strips[0].nextElementSibling).toBeNull();
   });
 
   it("animates flames by default and re-picks the spider crawl", () => {

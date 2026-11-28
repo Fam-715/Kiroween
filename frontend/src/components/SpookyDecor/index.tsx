@@ -2,13 +2,13 @@ import { useEffect, useState } from "react";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 
 /**
- * Decorative spooky strip fixed to the bottom of the viewport (Requirement 16).
+ * Decorative spooky strip at the very bottom of the page, in normal flow after the footer (Requirement 16).
  * Original inline SVG, Tailwind theme colours only, no text, ignores pointer events.
  * Animation class names are applied only when motion is allowed, so under reduced
  * motion the markup is identical but every element sits at its rest frame.
  */
 
-/** Strip height lives here; Layout reads it as padding-bottom so nothing is covered. */
+/** Strip height lives here. The strip sits in normal flow at the bottom of the page. */
 const DECOR_CSS = `
 :root { --decor-h: 64px; }
 @media (max-width: 639px) { :root { --decor-h: 40px; } }
@@ -131,7 +131,7 @@ export default function SpookyDecor() {
       <div
         data-testid="spooky-decor"
         aria-hidden="true"
-        className="fixed inset-x-0 bottom-0 z-10 flex items-end justify-between overflow-hidden"
+        className="relative flex w-full shrink-0 items-end justify-between overflow-hidden"
         style={{ height: "var(--decor-h)", pointerEvents: "none" }}
       >
         <Web spider crawling={animate && crawling} />

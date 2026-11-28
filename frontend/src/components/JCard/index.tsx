@@ -9,6 +9,7 @@ import { condition as conditionOf } from "../../domain/strength";
 import { useVirtualClock } from "../../hooks/useVirtualClock";
 import ConditionText from "../ConditionText";
 import RecallPanel from "../RecallPanel";
+import TapeSpirit from "../TapeSpirit";
 
 /** Only one recording plays at a time on the page. */
 let active: { handle: PlaybackHandle; onStopped: () => void } | null = null;
@@ -273,7 +274,8 @@ export default function JCard() {
   const s = tape.stats;
 
   return (
-    <article aria-labelledby="jcard-title" className="rounded-sm border border-plastic-500/30 bg-plum-900 p-6">
+    <article aria-labelledby="jcard-title" className="relative isolate rounded-sm border border-plastic-500/30 bg-plum-900 p-6">
+      <TapeSpirit condition={live.condition} size="sm" />
       <h2 id="jcard-title" className="text-3xl text-label-orangeBright">
         {tape.title}
       </h2>

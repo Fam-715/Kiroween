@@ -67,10 +67,7 @@ export default function Layout() {
   }, []);
 
   return (
-    <div
-      className="min-h-screen bg-plum-950 text-ink font-type flex flex-col"
-      style={{ paddingBottom: "var(--decor-h)" }}
-    >
+    <div className="min-h-screen overflow-x-clip bg-plum-950 text-ink font-type flex flex-col">
       <a className="skip-link" href="#main-content">
         Skip to main content
       </a>

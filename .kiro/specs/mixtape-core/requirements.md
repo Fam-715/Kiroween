@@ -548,10 +548,10 @@ spooky design shows how well I remember and makes studying more fun.
    spider crawling along the web.
 3. THE Decor strip SHALL be decorative only: it SHALL have `aria-hidden="true"` and
    `pointer-events: none`, and SHALL contain no text.
-4. THE page layout SHALL add bottom padding at least equal to the height of the Decor strip,
-   so that the Decor strip does not cover any button or text.
+4. THE Decor strip SHALL sit in normal page flow at the end of the page, after the footer,
+   and SHALL cover no button or text (it is not fixed and needs no bottom padding).
 5. WHILE the viewport width is below 640 px, THE Decor strip SHALL be shorter than on wider
-   viewports, and the page bottom padding SHALL match the shorter height.
+   viewports, and it SHALL still sit in normal flow after the footer without covering content.
 6. THE candle flame flicker SHALL have a frequency of at most 8 Hz.
 7. WHILE a tape is Haunted, THE system SHALL show a Tape ghost drifting slowly behind that
    tape.

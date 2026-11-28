@@ -12,6 +12,7 @@ import BreakSkipToast from "../BreakSkipToast";
 import ConditionText from "../ConditionText";
 import GlitchSegment from "../GlitchSegment";
 import RecPrompt from "../RecPrompt";
+import TapeSpirit from "../TapeSpirit";
 
 type LoadState =
   | { kind: "loading" }
@@ -450,8 +451,9 @@ function Cassette({
     <div
       data-testid="cassette"
       data-condition={fx.condition}
-      className={`relative mt-4 w-full max-w-md ${dead ? "grayscale" : ""}`}
+      className={`relative isolate mt-4 w-full max-w-md ${dead ? "grayscale" : ""}`}
     >
+      <TapeSpirit condition={fx.condition} />
       <svg viewBox="0 0 320 180" role="img" aria-label={`Cassette, side ${side}`} className="w-full">
         <rect x={4} y={4} width={312} height={172} rx={10} className="fill-plastic-100 stroke-plastic-300" strokeWidth={2} />
         <rect x={24} y={16} width={272} height={60} rx={4} className={sideFill} />
@@ -498,22 +500,6 @@ function Cassette({
               ease: "linear",
             }}
           />
-        )}
-        {fx.condition === "Haunted" && (
-          <g aria-hidden="true" className="pointer-events-none">
-            <path
-              data-testid="shadow-figure"
-              d="M6 176 V120 C6 100 14 92 22 92 C30 92 38 100 38 120 V176 Z"
-              className="fill-plum-950"
-              opacity={0.45}
-            />
-            <path
-              data-testid="shadow-figure"
-              d="M282 176 V110 C282 88 292 80 300 80 C308 80 316 88 316 110 V176 Z"
-              className="fill-plum-950"
-              opacity={0.35}
-            />
-          </g>
         )}
       </svg>
     </div>
