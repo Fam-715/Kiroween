@@ -229,13 +229,50 @@ them inline.
   animation, and a tape map of the tracks (used for the break-skip glitch).
 - `RecallPanel/`: REC flow for one track (see `useRecall`), editable transcript or typing
   box, result with score and matched/missed terms.
-- `TapeShelf/`: grid of cassette spines. Tapes with due tracks look haunted with an "N due"
-  label. Ghost tapes render translucent and labelled "Forgotten".
+- `TapeShelf/`: a wooden bookshelf, not a plain CSS grid. Inline SVG/CSS planks (16.13): each
+  plank is a horizontal board with a lighter top face, a darker front edge and a drop shadow
+  cast onto the plank below. `domain/shelfLayout.ts#layoutShelf` (pure, see Correctness
+  Properties) takes the tape list and a plank capacity and returns tapes grouped into
+  planks, preserving order, filling each plank before starting the next (16.15, 16.16).
+  Each tape renders as a cassette spine standing upright on its plank, showing title,
+  length and condition as text (16.14, 16.24) via `ConditionText`. Tapes with due tracks
+  look haunted with an "N due" label; Ghost tapes render translucent and labelled
+  "Forgotten" (Requirement 11.3, unchanged). `TapeSpirit` renders behind each spine: a Tape
+  ghost for Haunted, a Reaper silhouette for a Dead/Ghost tape (16.7, 16.8, 16.9, 16.12).
+  Hover or focus on a spine pulls it slightly forward (translateY/scale, Framer Motion,
+  16.17); click, Enter or Space opens its J-card (16.18). Each spine is a keyboard-reachable
+  link with a visible focus ring and an `aria-label` including title, length and condition
+  (16.19). With `useReducedMotion` true, the pull-forward becomes a static highlight
+  (border/background change, no transform), and plank shadows and spine art are drawn
+  without animation (16.20); condition text stays visible either way (16.21).
 - `JCard/`: liner notes with stats, per-track strength, condition, next review, REC and
   PLAY-recording buttons. The strength sparkline is Optional.
 - `Settings/`: "Demo mode" toggle, "Demo time warp" toggle (hidden when not allowed, with
   a "TIME WARP ON" label), and a "Load sample tape" button.
 - `Toast/`: short messages, including "The tape remembers…".
+- `SpookyDecor/`: the decorative strip required by Requirement 16, rendered once by
+  `Layout` (not per page), fixed to the bottom of the viewport. Inline SVG: 3–5 candles
+  with flickering flames (opacity/height jitter, ≤8 Hz), 2–3 jack-o'-lanterns (static carved
+  face, no flicker), and one corner spider web with a spider that crawls along a strand
+  every 8–20 s (random interval re-picked after each crawl). The whole strip is
+  `aria-hidden="true"`, `pointer-events: none`, and contains no text, satisfying 16.1–16.3.
+  `Layout` adds `padding-bottom` equal to the strip's height (a CSS custom property
+  `--decor-h`, 64px, 40px below a 640px breakpoint) so the strip never covers content
+  (16.4–16.5). With `useReducedMotion` true, flames, spider and any scale/opacity loops
+  render at their rest frame — same markup, no animation — per 16.20.
+- `TapeSpirit/`: `<TapeSpirit condition={Condition} reducedMotion={boolean} />`. Pure
+  presentational wrapper around `domain/haunting.ts#figureFor`: renders an inline SVG
+  drifting ghost for `"ghost"`, a static-ish reaper silhouette for `"reaper"`, or nothing
+  for `"none"`. Positioned `absolute inset-0 -z-10` (or an explicit `zIndexClassName` prop)
+  behind its parent, so the parent (`ShelfSpine`, `JCard` header, `CassettePlayer` window)
+  controls stacking context and sizing. With `reducedMotion` true the ghost drift and reaper
+  sway are 0 (both render as a fixed static silhouette); the condition text next to it is
+  unaffected, since `TapeSpirit` never renders text itself (16.24). Used on the shelf
+  (16.7, 16.8, 16.12), the J-card (16.10) and the player (16.10, 16.11). On the player, the
+  Tape ghost behind the cassette body is the only Haunted figure (Requirements 9.4, 16.11);
+  `TapeSpirit` replaces the former in-window shadow figures, which are removed. On the shelf, a Ghost tape (Requirement 11.3, `tape.ghost`)
+  renders its existing translucent "Forgotten" treatment; `TapeSpirit` additionally draws
+  the Reaper silhouette behind it, because a Ghost tape's tracks are all Dead.
 
 ### `useTapePlayer` hook
 State machine: `idle → playing ⇄ paused → flipping → playing → finished | stopped`.
@@ -273,6 +310,18 @@ State machine: `idle → requesting_mic → recording → review → submitting 
   `fadeGain(t, start, end, duration)`. See the effects table.
 - `domain/eventQueue.ts` (frontend only, Optional): `enqueue`, `nextRetryDelay(attempt) =
   min(1 × 2^attempt, 30)` seconds, `ack`, `predictStrength`.
+- `domain/haunting.ts` (frontend only, Requirement 16): `figureFor(condition: Condition):
+  "ghost" | "reaper" | "none"`. `"ghost"` for Haunted, `"reaper"` for Dead, `"none"` for
+  Mint, Worn and Warped. Pure and total over `Condition`, so it gives the same answer for
+  any strength inside a condition's band (16, correctness property). `TapeSpirit` is the
+  only consumer; it does not decide the figure itself.
+- `domain/shelfLayout.ts` (frontend only, Requirement 16): `layoutShelf<T>(tapes: readonly
+  T[], perPlank: number): T[][]`. Chunks `tapes` into planks of at most `perPlank` items
+  each, in input order, filling each plank before starting the next (`Math.ceil(perPlank)`-
+  width chunks; `perPlank < 1` is clamped to 1 so every tape still gets a plank). `TapeShelf`
+  computes `perPlank` from the measured/container width (a `ResizeObserver` or a
+  breakpoint-based constant) and passes it in; the function itself does no measuring or
+  rendering, so it is pure and testable without a DOM.
 
 ### Audio (`src/audio/`)
 - `engine.ts`: one `AudioContext` created on first PLAY or REC press. It also plays the
@@ -306,8 +355,8 @@ and decayed playback of a track.
 | Dead (0) | static only: noise gain 0.15, voice gain 0 | 0 | 0 | 0 | 0 | 0 | off |
 
 The "Playback distortion" column is new, added for decayed playback. With `reducedMotion`
-true: reel and speed wobble, reel spin and flicker are 0 for visuals; colour bleed and shadow
-figures stay as static cues. Audio effects (hiss, speed wobble in the audio, pitch wobble,
+true: reel and speed wobble, reel spin and flicker are 0 for visuals; colour bleed and the
+Tape ghost stay as static cues. Audio effects (hiss, speed wobble in the audio, pitch wobble,
 distortion) are unchanged. Values never decrease as strength decreases. Condition text is
 always rendered.
 
@@ -330,7 +379,7 @@ reduced motion, the affected tracks get a static outline for 1.2 s and the toast
 ### Visual theme
 Dark plum/black background, cassette in off-white plastic with orange and teal labels, LCD
 green digits. Effects by condition: Worn = subtle grain; Warped = chromatic aberration +
-flicker; Haunted = vignette, shadow silhouettes in the cassette window. All effects gated by
+flicker; Haunted = vignette, Tape ghost behind the cassette (`TapeSpirit`). All effects gated by
 `useReducedMotion`.
 
 ## Error handling
@@ -376,6 +425,13 @@ flicker; Haunted = vignette, shadow silhouettes in the cassette window. All effe
   - Countdown never goes negative and reaches zero exactly at `itemEndsAt`.
   - Optional: `eventQueue.ts` delivery order equals occurrence order, retry delay is in
     [1, 30] s and non-decreasing, queue empties after all acks.
+  - `haunting.ts`: `figureFor` is total over `Condition` and returns the same figure for any
+    strength inside a condition's band (Mint/Worn/Warped → "none", Haunted → "ghost",
+    Dead → "reaper").
+  - `shelfLayout.ts`: `layoutShelf` places every input tape exactly once, preserves input
+    order (concatenating the planks reproduces the input), puts at most `perPlank` tapes on
+    any plank, and never leaves an earlier plank with room while a later plank holds tapes
+    (filled before moving to the next).
 - **Unit/API (pytest)**: each endpoint, listener scoping, 400/403/409/422 paths, recall text
   not stored.
 - **Component (Vitest + RTL)**: keyboard controls, reduced-motion fallbacks, Recorder
