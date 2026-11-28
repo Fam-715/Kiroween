@@ -70,6 +70,10 @@ const config: Config = {
           "sans-serif",
         ],
       },
+      dropShadow: {
+        // Soft condition-haunted (155 107 214) glow for the tape spirit figures.
+        "spirit-glow": ["0 0 8px rgba(155,107,214,0.9)", "0 0 18px rgba(155,107,214,0.5)"],
+      },
       boxShadow: {
         // Haunted vignette for panels.
         haunted: "inset 0 0 80px 20px rgba(0,0,0,0.75)",

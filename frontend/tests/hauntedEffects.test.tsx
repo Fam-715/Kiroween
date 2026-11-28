@@ -125,7 +125,7 @@ describe("haunted effects on the player", () => {
     expect(screen.getByTestId("cassette")).toHaveAttribute("data-condition", "Mint");
     expect(screen.queryByTestId("colour-bleed")).not.toBeInTheDocument();
     expect(screen.queryByTestId("flicker-layer")).not.toBeInTheDocument();
-    expect(screen.queryAllByTestId("shadow-figure")).toHaveLength(0);
+    expect(screen.queryByTestId("tape-spirit")).not.toBeInTheDocument();
     expect(screen.getByTestId("lcd-condition")).toHaveTextContent("Condition: Mint");
   });
 
@@ -139,17 +139,16 @@ describe("haunted effects on the player", () => {
     const hz = Number(screen.getByTestId("flicker-layer").getAttribute("data-flicker-hz"));
     expect(hz).toBe(8);
     expect(hz).toBeLessThanOrEqual(8);
-    const figures = screen.getAllByTestId("shadow-figure");
-    expect(figures.length).toBeGreaterThanOrEqual(1);
-    expect(figures.length).toBeLessThanOrEqual(2);
-    expect(figures[0].closest("[aria-hidden='true']")).not.toBeNull();
+    const spirit = screen.getByTestId("tape-spirit");
+    expect(spirit).toHaveAttribute("data-figure", "ghost");
+    expect(spirit).toHaveAttribute("aria-hidden", "true");
     expect(screen.getByTestId("lcd-condition")).toHaveTextContent(/haunted/i);
   });
 
   it("Warped flickers at 4 Hz without shadow figures", async () => {
     await show(tapeWith([track("a1", 30)], 30));
     expect(screen.getByTestId("flicker-layer")).toHaveAttribute("data-flicker-hz", "4");
-    expect(screen.queryAllByTestId("shadow-figure")).toHaveLength(0);
+    expect(screen.queryByTestId("tape-spirit")).not.toBeInTheDocument();
   });
 
   it("reduced motion removes flicker and reel spin but keeps bleed and shadows", async () => {
@@ -161,8 +160,15 @@ describe("haunted effects on the player", () => {
       expect(reel).toHaveAttribute("data-spinning", "false");
     }
     expect(screen.getByTestId("colour-bleed")).toBeInTheDocument();
-    expect(screen.getAllByTestId("shadow-figure").length).toBeGreaterThan(0);
+    expect(screen.getByTestId("tape-spirit")).toHaveAttribute("data-figure", "ghost");
+    expect(screen.getByTestId("spirit-motion")).toHaveAttribute("data-drift", "0");
+    expect(screen.getByTestId("spirit-motion")).toHaveAttribute("data-sway", "0");
     expect(screen.getByTestId("lcd-condition")).toBeInTheDocument();
+  });
+
+  it("Dead shows the reaper, not the ghost", async () => {
+    await show(tapeWith([track("a1", 0)], 0));
+    expect(screen.getByTestId("tape-spirit")).toHaveAttribute("data-figure", "reaper");
   });
 
   it("reels spin with wobble while playing a Haunted track", async () => {

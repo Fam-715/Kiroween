@@ -256,9 +256,9 @@ them inline.
   face, no flicker), and one corner spider web with a spider that crawls along a strand
   every 8–20 s (random interval re-picked after each crawl). The whole strip is
   `aria-hidden="true"`, `pointer-events: none`, and contains no text, satisfying 16.1–16.3.
-  `Layout` adds `padding-bottom` equal to the strip's height (a CSS custom property
-  `--decor-h`, 64px, 40px below a 640px breakpoint) so the strip never covers content
-  (16.4–16.5). With `useReducedMotion` true, flames, spider and any scale/opacity loops
+  The strip sits in normal page flow as the last child of `Layout`, after the footer (not
+  fixed), with height from a CSS custom property `--decor-h` (64px, 40px below a 640px
+  breakpoint), so it never covers content (16.4–16.5). With `useReducedMotion` true, flames, spider and any scale/opacity loops
   render at their rest frame — same markup, no animation — per 16.20.
 - `TapeSpirit/`: `<TapeSpirit condition={Condition} reducedMotion={boolean} />`. Pure
   presentational wrapper around `domain/haunting.ts#figureFor`: renders an inline SVG

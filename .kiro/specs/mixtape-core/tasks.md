@@ -234,17 +234,17 @@ tokens), and loads no image files (16.22, 16.23).
   - Create `frontend/src/components/SpookyDecor/index.tsx`: an inline SVG strip with 3–5
     candles with flickering flames (at most 8 Hz), 2–3 jack-o'-lanterns, and a corner spider
     web with a spider that crawls along a strand after a random 8–20 s interval, re-picked
-    after each crawl. Fixed to the bottom of the viewport, `aria-hidden="true"`,
-    `pointer-events: none`, no text.
-  - Render it once in `Layout` (not per page). Add bottom padding via the CSS custom property
-    `--decor-h` (64px, 40px below a 640px breakpoint) so the strip never covers content.
+    after each crawl. `aria-hidden="true"`, `pointer-events: none`, no text.
+  - Render it once in `Layout` (not per page), in normal flow at the end of the page, after
+    the footer, so it covers no content (not fixed, no bottom padding, no `--decor-h` page
+    padding). Height 64px, 40px below a 640px breakpoint.
   - Use `useReducedMotion`: flames and spider render at their rest frame (same markup, no
     animation).
   - Tests (Vitest + RTL): the strip has `aria-hidden="true"`, `pointer-events: none` and no
     text; it renders once in `Layout`; with reduced motion on, no flicker or crawl animation
     is set.
   - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.5, 16.6, 16.20, 16.22, 16.23_
-- [ ] 19.2 `TapeSpirit`, `domain/haunting.ts`, and placement on the J-card and the player
+- [x] 19.2 `TapeSpirit`, `domain/haunting.ts`, and placement on the J-card and the player
   - Create `frontend/src/domain/haunting.ts` with the pure function
     `figureFor(condition): "ghost" | "reaper" | "none"` (Haunted → "ghost", Dead →
     "reaper", Mint/Worn/Warped → "none").
@@ -259,7 +259,7 @@ tokens), and loads no image files (16.22, 16.23).
     nothing renders for Mint, Worn and Warped on the J-card and the player; the condition
     text is still shown; with reduced motion on, no drift or sway is set.
   - _Requirements: 16.7, 16.8, 16.9, 16.10, 16.11, 16.20, 16.21, 16.22, 16.23, 16.24, 9.4_
-- [ ] 19.2a* Property test for `figureFor`
+- [x] 19.2a* Property test for `figureFor`
   - fast-check test: **Property: the figure is a pure function of condition.**
     `figureFor` is total over `Condition`, returns "ghost" for Haunted, "reaper" for Dead and
     "none" for Mint, Worn and Warped, and gives the same figure for any strength 0–100 inside

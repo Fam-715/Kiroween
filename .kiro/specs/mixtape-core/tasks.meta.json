@@ -485,6 +485,30 @@
         "chatSessionId": "sess_bf9e2b98-7852-4061-a568-8f18051ac70b",
         "timestamp": 1795886260029
       }
+    ],
+    "19.2 `TapeSpirit`, `domain/haunting.ts`, and placement on the J-card and the player": [
+      {
+        "executionId": "7039f69e-50d9-4dab-a6e7-3fdec7e58c11",
+        "chatSessionId": "sess_c156612f-b008-4d80-8b59-76b9140254aa",
+        "timestamp": 1795886590145
+      },
+      {
+        "executionId": "14dd0393-75f0-415c-a9cd-a673d5a91f5f",
+        "chatSessionId": "sess_c156612f-b008-4d80-8b59-76b9140254aa",
+        "timestamp": 1795886618234
+      },
+      {
+        "executionId": "ccdf59c5-2f0e-4be3-b404-8fbc68e89ebf",
+        "chatSessionId": "sess_c156612f-b008-4d80-8b59-76b9140254aa",
+        "timestamp": 1795887770678
+      }
+    ],
+    "19.2a* Property test for `figureFor`": [
+      {
+        "executionId": "ccdf59c5-2f0e-4be3-b404-8fbc68e89ebf",
+        "chatSessionId": "sess_c156612f-b008-4d80-8b59-76b9140254aa",
+        "timestamp": 1795887775701
+      }
     ]
   }
 }
