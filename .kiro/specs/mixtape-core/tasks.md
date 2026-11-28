@@ -229,7 +229,7 @@ task 19, do 19.1 and 19.2 before 19.3 (19.3 uses `TapeSpirit` from 19.2). Task 1
 frontend only, uses original inline SVG/CSS with Design-system colours (`tailwind.config.ts`
 tokens), and loads no image files (16.22, 16.23).
 
-- [ ] 19. Spooky atmosphere (Requirement 16)
+- [x] 19. Spooky atmosphere (Requirement 16)
 - [x] 19.1 `SpookyDecor` footer in `Layout`
   - Create `frontend/src/components/SpookyDecor/index.tsx`: an inline SVG strip with 3–5
     candles with flickering flames (at most 8 Hz), 2–3 jack-o'-lanterns, and a corner spider
@@ -265,7 +265,7 @@ tokens), and loads no image files (16.22, 16.23).
     "none" for Mint, Worn and Warped, and gives the same figure for any strength 0–100 inside
     a condition's band (mapping strength through `condition`).
   - **Validates: Requirements 16.7, 16.8, 16.9**
-- [ ] 19.3 Wooden shelf UI in `TapeShelf` (depends on 19.2)
+- [x] 19.3 Wooden shelf UI in `TapeShelf` (depends on 19.2)
   - Create `frontend/src/domain/shelfLayout.ts` with
     `layoutShelf<T>(tapes, perPlank): T[][]` (pure; chunks in input order, fills each plank
     before the next, `perPlank < 1` clamped to 1).
@@ -285,7 +285,7 @@ tokens), and loads no image files (16.22, 16.23).
     plank; Enter and click open the J-card; condition text is present for every tape; spines
     have `aria-label`s; with reduced motion on, no movement is applied.
   - _Requirements: 16.12, 16.13, 16.14, 16.15, 16.16, 16.17, 16.18, 16.19, 16.20, 16.21, 16.22, 16.23, 16.24, 11.1, 11.2, 11.3_
-- [ ] 19.3a* Property test for `shelfLayout`
+- [x] 19.3a* Property test for `shelfLayout`
   - fast-check test: **Property: the shelf layout places every tape once, in order.** For any
     list of tapes and any `perPlank ≥ 1`: concatenating the planks reproduces the input, no
     plank holds more than `perPlank`, and no earlier plank has room while a later plank holds

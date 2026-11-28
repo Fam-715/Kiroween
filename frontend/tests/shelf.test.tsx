@@ -123,7 +123,7 @@ describe("TapeShelf states", () => {
       }),
     ]);
     renderShelf();
-    const link = await screen.findByRole("link", { name: "Open the J-card for Biology" });
+    const link = await screen.findByRole("link", { name: /^Open the J-card for Biology/ });
     expect(link).toHaveAttribute("href", "/tape/t1");
     expect(screen.getByText("1 due")).toBeInTheDocument();
     expect(screen.getByTestId("condition-text")).toHaveTextContent(/warped/i);
@@ -150,7 +150,7 @@ describe("TapeShelf states", () => {
     ]);
     renderShelf();
     const level = async (name: string) =>
-      (await screen.findByRole("link", { name: `Open the J-card for ${name}` })).getAttribute("data-haunt-level");
+      (await screen.findByRole("link", { name: new RegExp(`^Open the J-card for ${name},`) })).getAttribute("data-haunt-level");
     expect(await level("hh")).toBe("strong");
     expect(await level("ww")).toBe("medium");
     expect(await level("wo")).toBe("faint");
