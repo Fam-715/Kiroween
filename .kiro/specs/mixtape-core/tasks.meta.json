@@ -509,6 +509,37 @@
         "chatSessionId": "sess_c156612f-b008-4d80-8b59-76b9140254aa",
         "timestamp": 1795887775701
       }
+    ],
+    "19.3 Wooden shelf UI in `TapeShelf` (depends on 19.2)": [
+      {
+        "executionId": "419a3c0f-5177-4a7c-84f0-16779e5238c6",
+        "chatSessionId": "sess_8ad75351-3d27-4727-aba3-dbc986eb5d4b",
+        "timestamp": 1795887995370
+      },
+      {
+        "executionId": "e3555d77-26ac-4656-bbc3-cbe9c843dc12",
+        "chatSessionId": "sess_8ad75351-3d27-4727-aba3-dbc986eb5d4b",
+        "timestamp": 1795888018679
+      },
+      {
+        "executionId": "4587f912-9807-4b8c-af43-4c0d6ec91262",
+        "chatSessionId": "sess_8ad75351-3d27-4727-aba3-dbc986eb5d4b",
+        "timestamp": 1795888557580
+      }
+    ],
+    "19.3a* Property test for `shelfLayout`": [
+      {
+        "executionId": "4587f912-9807-4b8c-af43-4c0d6ec91262",
+        "chatSessionId": "sess_8ad75351-3d27-4727-aba3-dbc986eb5d4b",
+        "timestamp": 1795888557990
+      }
+    ],
+    "19. Spooky atmosphere (Requirement 16)": [
+      {
+        "executionId": "4587f912-9807-4b8c-af43-4c0d6ec91262",
+        "chatSessionId": "sess_8ad75351-3d27-4727-aba3-dbc986eb5d4b",
+        "timestamp": 1795888566863
+      }
     ]
   }
 }
