@@ -26,6 +26,34 @@
   }
 }
 
+/* Ghost pointer (Requirement 18): the ghost emoji drawn by an inline SVG data-URI.
+   CSS only. Mouse-like devices only, so touch devices are unchanged. */
+:root {
+  --cursor-ghost: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%3E%3Ctext%20x=%2714%27%20y=%2723%27%20font-size=%2724%27%20text-anchor=%27middle%27%3E%F0%9F%91%BB%3C/text%3E%3C/svg%3E") 14 2, auto;
+  --cursor-ghost-hover: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2732%27%20height=%2732%27%3E%3Ctext%20x=%2716%27%20y=%2727%27%20font-size=%2728%27%20text-anchor=%27middle%27%3E%F0%9F%91%BB%3C/text%3E%3C/svg%3E") 16 2, pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html {
+    cursor: var(--cursor-ghost);
+  }
+
+  /* Clickable: excludes disabled controls and every editable text area, even with tabindex. */
+  :is(a[href], button, summary, select, [role="button"], [role="link"], [tabindex]:not([tabindex="-1"]), input:is([type="button"], [type="submit"], [type="reset"], [type="checkbox"], [type="radio"], [type="range"]), label[for], .cursor-pointer):not(:disabled, [aria-disabled="true"], textarea, [contenteditable]:not([contenteditable="false"]), input:not([type="button"], [type="submit"], [type="reset"], [type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"])) {
+    cursor: var(--cursor-ghost-hover);
+  }
+
+  /* Editable text keeps the text cursor. */
+  :is(input:not([type]), input:is([type="text"], [type="search"], [type="email"], [type="url"], [type="tel"], [type="password"], [type="number"]), textarea, [contenteditable]:not([contenteditable="false"])) {
+    cursor: text;
+  }
+
+  /* Disabled: keep the current cursor unless the element has its own cursor-* class. */
+  :is(:disabled, [aria-disabled="true"]):not(textarea, input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="url"], [type="tel"], [type="password"], [type="number"]), [class*="cursor-"]) {
+    cursor: auto;
+  }
+}
+
 @layer components {
   /* Skip-to-main-content link for screen readers / keyboard users. */
   .skip-link {

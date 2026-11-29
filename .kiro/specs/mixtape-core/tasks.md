@@ -340,7 +340,7 @@ tokens), and loads no image files (16.22, 16.23).
   - _Requirements: 17.1–17.21_
   - Note: task 21.2 removes the bats and replaces 17.9–17.13 (now "Removed").
 
-- [ ] 21. UI decoration polish (Requirements 16, 17 and 18)
+- [x] 21. UI decoration polish (Requirements 16, 17 and 18)
   - Task 21 is numbered after task 20 only because tasks 18 to 20 already existed. Do it
     after task 20 and before task 18. It is frontend only and loads no image files. Every
     subtask must leave `npm test`, `tsc -b` and `npm run build` passing.
@@ -402,7 +402,7 @@ tokens), and loads no image files (16.22, 16.23).
     or ghost; at 480 px only the small Left tree is drawn; with reduced motion on there is
     no ghost and no animation class or style, and the still Swing is in the DOM at 1440 px.
   - _Requirements: 17.3, 17.14, 17.15, 17.16, 17.17, 17.18, 17.19, 17.20, 17.22, 17.23, 17.24, 17.25, 17.26, 17.27_
-- [ ] 21.4 Ghost pointer in `src/styles/index.css`
+- [x] 21.4 Ghost pointer in `src/styles/index.css`
   - Add the cursor rules from design.md to `frontend/src/styles/index.css`, not to any
     component: the default 28x28 ghost on `html` and the 32x32 ghost on enabled clickable
     controls (including `.cursor-pointer`), inside `@media (hover: hover) and (pointer:
