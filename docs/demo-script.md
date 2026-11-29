@@ -51,7 +51,9 @@ recall restores the track to Mint. So prepare it in the same window you will rec
 | 7 | 2:50–3:00 | End card | `docs/video/end-card.html` |
 
 ### 1. Hook (0:00–0:15)
-**Screen:** `docs/video/title-card.html` (F11, about 6 s), then the live site's shelf.
+**Screen:** `docs/video/title-card.html` (F11, about 6 s), then the live site's wooden shelf
+with the sample tape on it. Scroll down slowly once so the candles, jack-o'-lanterns and the
+crawling spider at the bottom are seen.
 
 > You study for hours, and a week later most of it is gone. Nothing warns you.
 > So we brought back the cassette tape, because tapes do two things your notes don't.
@@ -98,13 +100,14 @@ recall restores the track to Mint. So prepare it in the same window you will rec
    **WORN**, Enzymes **WARPED**, DNA replication **HAUNTED**, and the **TIME WARP ON** badge.
    Let it sit 15–20 s so the numbers visibly drop (speed up 2× in editing).
 2. **Play tape** → **▶ PLAY**, then **FF** until the LCD shows **DNA replication** (press
-   PLAY again at **FLIP TAPE**). The cassette flickers, the label bleeds red and teal, shadow
-   figures appear, and the LCD says **Condition: HAUNTED**. **STOP**.
+   PLAY again at **FLIP TAPE**). The cassette flickers, the label bleeds red and teal, a
+   **ghost peeks out from behind the cassette**, and the LCD says **Condition: HAUNTED**.
+   Hold on the ghost for 3 seconds. **STOP**.
 3. **Back to the J-card** → **▶ Play** on DNA replication: your weak recording plays back
    hissing, wobbling and distorted. Raise the clip volume here in editing.
 
 > Every track follows a forgetting curve. Time warp turns a day into a minute, so you can
-> watch it happen. Mint becomes Worn, then Warped, then Haunted.
+> watch it happen. Mint becomes Worn, then Warped, then Haunted, and something moves in.
 > And your own recording decays with it. The more you forget, the more it warps.
 
 ### 5. Restore (2:05–2:20)
@@ -120,13 +123,13 @@ lagging strand is made in Okazaki fragments." → **Submit recall** → a high s
 **Screen:** Kiro. Show each item for 3–5 seconds:
 1. `.kiro/steering/` (product.md, tech.md, design-system.md with fileMatch).
 2. `.kiro/specs/mixtape-core/` requirements → design → Task list with "Task completed" on
-   every MVP task.
+   every task, including task 19 (the spooky atmosphere, Requirement 16).
 3. A property-based test file (`backend/tests/domain/test_strength.py`) and a green test run
-   (111 backend and 196 frontend tests).
+   (111 backend and 220 frontend tests).
 4. `.kiro/hooks/spec-coverage-check.json`, and a chat where "1 hook triggered" found a gap.
 5. `.kiro/agents/pbt-reviewer.md` and `.kiro/settings/mcp.json`.
 
-> We built it in Kiro with spec-driven development. Fifteen requirements became a design and
+> We built it in Kiro with spec-driven development. Sixteen requirements became a design and
 > a task list, and every task ran from the spec.
 > Steering keeps Kiro on our product and style. Property-based tests check the maths:
 > strength always stays between zero and a hundred, and memory never recovers on its own.
