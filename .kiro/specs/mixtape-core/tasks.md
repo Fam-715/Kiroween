@@ -292,12 +292,12 @@ tokens), and loads no image files (16.22, 16.23).
     tapes (every plank except the last is full).
   - **Validates: Requirements 16.15, 16.16**
 
-- [ ] 20. NightSky backdrop (Requirement 17)
+- [x] 20. NightSky backdrop (Requirement 17)
   - Task 20 is numbered after task 19 only because tasks 18 and 19 already existed. Do it
     after task 19 and before task 18. It is frontend only, uses original inline SVG/CSS with
     Design-system colours (`tailwind.config.ts` tokens, no inline hex), loads no image files
     (17.18, 17.19), and animates only `transform` and `opacity` (17.20).
-- [ ] 20.1 `domain/nightSky.ts` (pure, frontend only)
+- [x] 20.1 `domain/nightSky.ts` (pure, frontend only)
   - Create `frontend/src/domain/nightSky.ts` with `batCountRange(viewportWidth)` (4–6 at 640 px
     or more, 2–3 below), `batsFor(viewportWidth, seed): Bat[]` and
     `nightSkyMotion(reducedMotion): MotionSettings`, as specified in design.md. A `Bat` is
@@ -307,7 +307,7 @@ tokens), and loads no image files (16.22, 16.23).
     `nightSkyMotion` returns `{haloPeriodSec, lightFlickerHz, fogDrift, batFlight, wingFlap}`:
     all 0 with reduced motion, otherwise `haloPeriodSec >= 4` and `lightFlickerHz <= 8`.
   - _Requirements: 17.6, 17.7, 17.9, 17.10, 17.12, 17.13, 17.17_
-- [ ]* 20.1a Property test for `nightSky.ts`
+- [x] 20.1a Property test for `nightSky.ts`
   - fast-check test: **Property: bat count and bounds follow viewport width and seed.** For any
     viewport width, `batsFor` returns 4–6 bats at 640 px or more and 2–3 below, and the count
     lies inside `batCountRange`. For any seed, every bat's path, speed, size and delay are
@@ -315,7 +315,7 @@ tokens), and loads no image files (16.22, 16.23).
     is the same for the same width and seed. `nightSkyMotion(true)` is 0 for every setting;
     `nightSkyMotion(false)` has `haloPeriodSec >= 4` and `lightFlickerHz <= 8`.
   - **Validates: Requirements 17.6, 17.7, 17.9, 17.10, 17.12, 17.13, 17.17**
-- [ ] 20.2 `NightSky` component rendered once in `Layout` (depends on 20.1)
+- [x] 20.2 `NightSky` component rendered once in `Layout` (depends on 20.1)
   - Create `frontend/src/components/NightSky/index.tsx`: one inline SVG/CSS root with
     `position: fixed; inset: 0`, a z-index below all page content, `aria-hidden="true"`,
     `pointer-events: none` and no text. Layers back to front: plum sky gradient dimmed so text
