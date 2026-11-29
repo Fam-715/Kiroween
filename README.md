@@ -21,7 +21,11 @@ and the tape is restored. Forget it and the tape warps, hisses and haunts your s
 5. **Decayed playback**: your own recording plays back with hiss, wobble and distortion as
    you forget.
 6. **Restore**: re-record a track to bring it back. The app shows when to review next.
-7. **Haunted shelf**: tapes with tracks due look haunted. Forgotten tapes become ghosts.
+7. **Haunted shelf**: your tapes stand on a wooden bookshelf. Tapes with tracks due look
+   haunted, a ghost drifts behind Haunted tapes, and the Grim Reaper waits behind forgotten
+   ones.
+8. **Spooky atmosphere**: candles, jack-o'-lanterns and a spider web with a crawling spider
+   along the bottom of every page. With reduced motion turned on, everything stays still.
 
 No sign-up needed. Open the app and start recording.
 
@@ -38,10 +42,13 @@ other browsers fall back to typing.
    Mint, Worn (due), Warped and Haunted.
 3. Turn on **Demo time warp** (1 day passes every minute, labelled "TIME WARP ON"). Watch
    the strengths drop and the tape's condition change.
-4. Open the **Haunted** track (DNA replication) and recall it: say or type "helicase,
-   polymerase, primer, leading strand, Okazaki fragments". It jumps back to Mint, and its
-   next review moves further out.
-5. To try the full loop, turn on **Demo mode** (tracks as short as 1 minute), record your
+4. Press **Play tape**, then **PLAY** and **FF** until the LCD shows DNA replication (press
+   PLAY again at FLIP TAPE). The Haunted track flickers, bleeds colour, and a ghost peeks
+   out from behind the cassette.
+5. Back on the J-card, press **● REC** on the **Haunted** track (DNA replication) and
+   recall it: say or type "helicase, polymerase, primer, leading strand, Okazaki
+   fragments". It jumps back to Mint, and its next review moves further out.
+6. To try the full loop, turn on **Demo mode** (tracks as short as 1 minute), record your
    own tape, press PLAY, and press REC when the track ends.
 
 All demo helpers are off by default and clearly labelled.
@@ -106,11 +113,11 @@ The whole app was built in Kiro by a team of three students. Everything Kiro use
 
 | Kiro feature | Where | How we used it |
 |---|---|---|
-| **Spec-driven development** | [`.kiro/specs/mixtape-core/`](.kiro/specs/mixtape-core) | 15 requirements → design → task list. Every feature was built with **Start task** from the spec, one branch and one pull request per task. When we changed a rule (for example, a failed recall now floors at Warped instead of killing the track), we changed the requirement first and let Kiro update the design, code and tests together. |
+| **Spec-driven development** | [`.kiro/specs/mixtape-core/`](.kiro/specs/mixtape-core) | 16 requirements → design → task list. Every feature was built with **Start task** from the spec, one branch and one pull request per task. When we changed a rule (for example, a failed recall now floors at Warped instead of killing the track), we changed the requirement first and let Kiro update the design, code and tests together. Even the late "spooky atmosphere" (wooden shelf, ghosts, candles) went in as Requirement 16 with its own tasks, and Kiro flagged that it contradicted an older requirement before any code was written. |
 | **Spec review** | requirements.md, design.md | Before writing code, we asked Kiro for a read-only consistency check of requirements, design and tasks. It found 7 real issues, including a double penalty from a repeated "stop" event. |
 | **Steering** | [`.kiro/steering/`](.kiro/steering) | `product.md`, `tech.md` and `structure.md` are always included, so Kiro knows the product and vocabulary (tape, side, track, interlude). `design-system.md` loads only for frontend files (`fileMatch`). We added rules when Kiro went wrong, such as "edit files with Kiro's file tools, not shell scripts". |
 | **Agent hooks** | [`.kiro/hooks/spec-coverage-check.json`](.kiro/hooks/spec-coverage-check.json) | A read-only hook runs whenever `requirements.md` or `design.md` is saved and reports requirements that no task covers. It caught a real gap: the rule that time warp must not speed up the focus timer had no task. |
-| **Property-based testing** | `backend/tests/`, `frontend/tests/` | Every requirement has a property statement. Kiro wrote Hypothesis and fast-check tests for them: strength stays between 0 and 100 and never rises on its own, tapes always fit their side, duplicate network events apply only once, and the frontend maths matches the backend. |
+| **Property-based testing** | `backend/tests/`, `frontend/tests/` | Every requirement has a property statement. Kiro wrote Hypothesis and fast-check tests for them: strength stays between 0 and 100 and never rises on its own, tapes always fit their side, duplicate network events apply only once, the frontend maths matches the backend, and the shelf layout places every tape exactly once. In total: 111 backend and 220 frontend tests. |
 | **Custom agent** | [`.kiro/agents/pbt-reviewer.md`](.kiro/agents/pbt-reviewer.md) | A read-only reviewer that compares our code and tests with the spec's properties and lists missing property tests. |
 | **MCP** | [`.kiro/settings/mcp.json`](.kiro/settings/mcp.json) | The fetch MCP server let Kiro check our browser API research (Web Speech, MediaRecorder, IndexedDB) against MDN. |
 
