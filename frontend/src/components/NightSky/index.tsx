@@ -1,72 +1,25 @@
-import { useMemo } from "react";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
-import {
-  BAT_PATH_COUNT,
-  DESKTOP_MIN_WIDTH,
-  batsFor,
-  nightSkyMotion,
-  type Bat,
-} from "../../domain/nightSky";
+import { DESKTOP_MIN_WIDTH, nightSkyMotion } from "../../domain/nightSky";
 
 /**
  * Haunted night sky backdrop (Requirement 17). Fixed behind all content, original inline
  * SVG/CSS, Tailwind theme colours only, no text, no image files, ignores pointer events.
  * Only transform and opacity are animated. Animation classes (ns-anim-*) and inline
  * animation styles are applied only when motion is allowed, so under reduced motion the
- * Moon and Graveyard silhouette are drawn at rest and no bats are rendered.
+ * Moon and Graveyard silhouette are drawn at rest.
  */
 
 const WIDE_QUERY = `(min-width: ${DESKTOP_MIN_WIDTH}px)`;
-/** Fixed seed per bat count class, so a resize never restarts every flight. */
-const WIDE_SEED = 1031;
-const NARROW_SEED = 2027;
-/** Representative widths passed to batsFor for each class. */
-const WIDE_WIDTH = DESKTOP_MIN_WIDTH;
-const NARROW_WIDTH = DESKTOP_MIN_WIDTH - 1;
-const BAT_BASE_PX = 72;
-
-/** One flight lane per path index: start height (vh), direction and vertical swoop (vh). */
-const BAT_PATHS: ReadonlyArray<{ top: number; dir: number; swoop: number }> = [
-  { top: 8, dir: 1, swoop: 6 },
-  { top: 18, dir: -1, swoop: 8 },
-  { top: 28, dir: 1, swoop: -7 },
-  { top: 12, dir: -1, swoop: -5 },
-  { top: 38, dir: 1, swoop: 9 },
-  { top: 24, dir: -1, swoop: 4 },
-  { top: 4, dir: 1, swoop: 10 },
-  { top: 33, dir: -1, swoop: -9 },
-].slice(0, BAT_PATH_COUNT);
-
-function batKeyframes(): string {
-  return BAT_PATHS.map((p, i) => {
-    const from = p.dir > 0 ? -15 : 115;
-    const to = p.dir > 0 ? 115 : -15;
-    const mid1 = from + (to - from) * 0.33;
-    const mid2 = from + (to - from) * 0.66;
-    return `@keyframes ns-bat-${i} {
-  0%   { transform: translate(${from}vw, 0); }
-  33%  { transform: translate(${mid1}vw, ${p.swoop}vh); }
-  66%  { transform: translate(${mid2}vw, ${-p.swoop / 2}vh); }
-  100% { transform: translate(${to}vw, 0); }
-}
-.ns-anim-bat-${i} { animation-name: ns-bat-${i}; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: backwards; }`;
-  }).join("\n");
-}
 
 const NIGHT_CSS = `
 @keyframes ns-halo { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
 /* Two steps per cycle: the lights change twice per cycle, kept at or below 8 changes per second. */
 @keyframes ns-flicker { 0% { opacity: 1; } 50% { opacity: 0.35; } }
 @keyframes ns-fog { from { transform: translateX(0); } to { transform: translateX(240px); } }
-@keyframes ns-wing { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.3); } }
 .ns-anim-halo { animation-name: ns-halo; animation-timing-function: ease-in-out; animation-iteration-count: infinite; }
 .ns-anim-light { animation-name: ns-flicker; animation-timing-function: step-end; animation-iteration-count: infinite; }
 .ns-anim-fog { animation-name: ns-fog; animation-timing-function: ease-in-out; animation-iteration-count: infinite; animation-direction: alternate; }
-.ns-anim-wing { animation-name: ns-wing; animation-timing-function: ease-in-out; animation-iteration-count: infinite; transform-box: fill-box; }
-.ns-anim-wing-l { transform-origin: 100% 50%; }
-.ns-anim-wing-r { transform-origin: 0% 50%; }
-${batKeyframes()}
 `;
 
 /** Grave lights: x, y, radius, flicker offset (s), colour class. */
@@ -106,53 +59,6 @@ function MoonShape({
   );
 }
 
-function BatShape({ size, animate, flapSec }: { size: number; animate: boolean; flapSec: number }) {
-  const flap = animate ? { animationDuration: `${flapSec}s` } : undefined;
-  return (
-    <svg
-      viewBox="0 0 40 20"
-      width={BAT_BASE_PX * size}
-      height={(BAT_BASE_PX * size) / 2}
-      focusable="false"
-      className="fill-plum-950 stroke-condition-haunted drop-shadow-spirit-glow"
-      strokeWidth="0.6"
-    >
-      <path
-        d="M20 3 L22 7 Q21 10 22 14 L20 17 L18 14 Q19 10 18 7 Z M18.5 3 L19 5 M21.5 3 L21 5"
-        className="stroke-condition-haunted"
-        strokeWidth="0.6"
-      />
-      <path
-        d="M18 8 Q10 0 0 4 Q5 6 6 10 Q9 8 12 11 Q14 9 18 13 Z"
-        className={animate ? "ns-anim-wing ns-anim-wing-l" : undefined}
-        style={flap}
-      />
-      <path
-        d="M22 8 Q30 0 40 4 Q35 6 34 10 Q31 8 28 11 Q26 9 22 13 Z"
-        className={animate ? "ns-anim-wing ns-anim-wing-r" : undefined}
-        style={flap}
-      />
-    </svg>
-  );
-}
-
-function BatFlight({ bat, flightFactor, flapSec }: { bat: Bat; flightFactor: number; flapSec: number }) {
-  const path = BAT_PATHS[bat.pathIndex % BAT_PATHS.length];
-  return (
-    <div
-      data-testid="night-sky-bat"
-      className={`absolute left-0 opacity-80 ns-anim-bat-${bat.pathIndex % BAT_PATHS.length}`}
-      style={{
-        top: `${path.top}vh`,
-        animationDuration: `${bat.speedSec / flightFactor}s`,
-        animationDelay: `${bat.delaySec}s`,
-      }}
-    >
-      <BatShape size={bat.size} animate flapSec={flapSec} />
-    </div>
-  );
-}
-
 function Headstone({ x, y, lean, rip }: { x: number; y: number; lean: number; rip?: boolean }) {
   return (
     <g transform={`translate(${x} ${y}) rotate(${lean})`}>
@@ -177,11 +83,6 @@ export default function NightSky() {
   const motion = nightSkyMotion(reduced);
   const wide = useMediaQuery(WIDE_QUERY);
 
-  const bats = useMemo(
-    () => (wide ? batsFor(WIDE_WIDTH, WIDE_SEED) : batsFor(NARROW_WIDTH, NARROW_SEED)),
-    [wide],
-  );
-
   const haloStyle = animate ? { animationDuration: `${motion.haloPeriodSec}s` } : undefined;
   const fogStyle = animate ? { animationDuration: `${motion.fogDrift}s` } : undefined;
 
@@ -194,7 +95,7 @@ export default function NightSky() {
         style={{ pointerEvents: "none" }}
       >
 
-        {/* Sky: plum gradient, dimmed so text contrast is preserved. The moon and bats are not dimmed. */}
+        {/* Sky: plum gradient, dimmed so text contrast is preserved. The moon is not dimmed. */}
         <div className="absolute inset-0 bg-gradient-to-b from-plum-950 via-plum-900 to-plum-800 opacity-60" />
 
         {wide ? (
@@ -216,12 +117,6 @@ export default function NightSky() {
             <MoonShape cx={160} cy={160} scale={0.6} haloStyle={haloStyle} animate={animate} />
           </svg>
         )}
-
-        {/* Bats sit between the Moon and the Graveyard. Omitted under reduced motion. */}
-        {animate &&
-          bats.map((bat) => (
-            <BatFlight key={bat.id} bat={bat} flightFactor={motion.batFlight} flapSec={motion.wingFlap} />
-          ))}
 
         <svg
           className="absolute inset-0 h-full w-full opacity-60"

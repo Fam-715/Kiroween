@@ -66,19 +66,9 @@ describe("NightSky (task 20.2)", () => {
     expect(footer.compareDocumentPosition(decor) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("shows 4-6 bats at 1024 px", () => {
+  it("draws no bats", () => {
     render(<NightSky />);
-    const n = screen.getAllByTestId("night-sky-bat").length;
-    expect(n).toBeGreaterThanOrEqual(4);
-    expect(n).toBeLessThanOrEqual(6);
-  });
-
-  it("shows 2-3 bats at 480 px", () => {
-    mockMedia({ width: 480, reduced: false });
-    render(<NightSky />);
-    const n = screen.getAllByTestId("night-sky-bat").length;
-    expect(n).toBeGreaterThanOrEqual(2);
-    expect(n).toBeLessThanOrEqual(3);
+    expect(screen.queryAllByTestId("night-sky-bat")).toHaveLength(0);
   });
 
   it("animates halo, lights and fog by default with their own durations", () => {
@@ -86,7 +76,6 @@ describe("NightSky (task 20.2)", () => {
     expect(container.querySelector(".ns-anim-halo")).not.toBeNull();
     expect(container.querySelectorAll(".ns-anim-light").length).toBeGreaterThanOrEqual(3);
     expect(container.querySelector(".ns-anim-fog")).not.toBeNull();
-    expect(container.querySelectorAll(".ns-anim-wing").length).toBeGreaterThan(0);
   });
 
   it("applies no animation class or style under reduced motion, and still draws Moon and Graveyard", () => {
@@ -97,7 +86,6 @@ describe("NightSky (task 20.2)", () => {
       expect(el.getAttribute("class") ?? "").not.toMatch(/ns-anim/);
       expect(el.getAttribute("style") ?? "").not.toMatch(/animation/);
     }
-    expect(screen.queryAllByTestId("night-sky-bat")).toHaveLength(0);
     expect(screen.getByTestId("night-sky-moon")).toBeInTheDocument();
     expect(screen.getByTestId("night-sky-graveyard")).toBeInTheDocument();
     expect(container.querySelector("[data-testid='night-sky-graveyard'] path")).not.toBeNull();

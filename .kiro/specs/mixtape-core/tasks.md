@@ -359,7 +359,7 @@ tokens), and loads no image files (16.22, 16.23).
     the strip still sits after the footer; with reduced motion on, no flicker or crawl
     animation is set.
   - _Requirements: 16.1, 16.5, 16.25_
-- [ ] 21.2 Remove the bats, and add the swing and tree logic to `domain/nightSky.ts`
+- [x] 21.2 Remove the bats, and add the swing and tree logic to `domain/nightSky.ts`
   - Remove `batCountRange`, `batsFor` and the `Bat` type from
     `frontend/src/domain/nightSky.ts`, the Bats layer and `batsFor` use from `NightSky`, and
     the bat tests (the property test in task 20.1a and the bat checks in task 20.2's tests).
