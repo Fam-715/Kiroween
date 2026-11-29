@@ -1,6 +1,21 @@
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
-import { DESKTOP_MIN_WIDTH, nightSkyMotion } from "../../domain/nightSky";
+import { useViewportHeight } from "../../hooks/useViewportHeight";
+import {
+  DESKTOP_MIN_WIDTH,
+  HEADER_HEIGHT_PX,
+  SWING_ANGLE_DEG,
+  SWING_BOTTOM_CLEARANCE_PX,
+  SWING_GHOST_CYCLE_SEC,
+  SWING_GHOST_MAX_OPACITY,
+  SWING_MIN_WIDTH,
+  TREE_OUTLINE_MAX_OPACITY,
+  nightSkyMotion,
+  swingCssDurationSec,
+  swingEnabled,
+  swingGhostEnabled,
+  treeVariant,
+} from "../../domain/nightSky";
 
 /**
  * Haunted night sky backdrop (Requirement 17). Fixed behind all content, original inline
@@ -11,8 +26,14 @@ import { DESKTOP_MIN_WIDTH, nightSkyMotion } from "../../domain/nightSky";
  */
 
 const WIDE_QUERY = `(min-width: ${DESKTOP_MIN_WIDTH}px)`;
+const SWING_QUERY = `(min-width: ${SWING_MIN_WIDTH}px)`;
 
+// Ghost keyframes: 0 for 0-10%, fade in to 20%, hold to 40%, fade out to 50%, then 0 (opacity only).
 const NIGHT_CSS = `
+@keyframes ns-swing { from { transform: rotate(-${SWING_ANGLE_DEG}deg); } to { transform: rotate(${SWING_ANGLE_DEG}deg); } }
+@keyframes ns-swing-ghost { 0%, 10% { opacity: 0; } 20%, 40% { opacity: ${SWING_GHOST_MAX_OPACITY}; } 50%, 100% { opacity: 0; } }
+.ns-anim-swing { animation-name: ns-swing; animation-timing-function: ease-in-out; animation-iteration-count: infinite; animation-direction: alternate; }
+.ns-anim-swing-ghost { animation-name: ns-swing-ghost; animation-timing-function: linear; animation-iteration-count: infinite; }
 @keyframes ns-halo { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
 /* Two steps per cycle: the lights change twice per cycle, kept at or below 8 changes per second. */
 @keyframes ns-flicker { 0% { opacity: 1; } 50% { opacity: 0.35; } }
@@ -77,11 +98,91 @@ function Headstone({ x, y, lean, rip }: { x: number; y: number; lean: number; ri
   );
 }
 
+/** Swing rope pivot on the Left tree's branch, in tree viewBox units. */
+const PIVOT = { x: 84, y: 204 };
+
+const TREE_PATH =
+  "M4 520 C14 512 17 492 17 462 C17 424 13 388 16 348 C18 300 15 250 16 214 " +
+  "C14 206 8 198 5 190 L4 170 L9 186 Q14 194 20 200 " +
+  "C20 186 16 170 18 154 C14 146 9 134 7 118 L6 100 L12 114 Q17 126 22 134 " +
+  "C24 120 26 104 28 90 C29 74 31 56 34 40 C36 28 34 16 38 6 L41 24 L50 10 Q45 26 41 40 " +
+  "C42 56 44 72 44 88 C58 84 76 80 88 66 L86 50 L94 60 L110 46 Q100 68 92 78 Q76 98 46 104 " +
+  "C46 120 44 140 44 160 C60 168 78 176 92 172 L100 168 L104 152 L110 168 Q116 168 122 176 " +
+  "Q104 194 84 204 Q62 214 42 218 " +
+  "C41 236 38 262 39 290 C40 318 41 340 40 372 C40 420 42 450 44 480 C46 504 54 514 64 520 Z";
+
+/** Tall narrow dead tree in a 128x520 viewBox; the trunk ends on the bottom edge. */
+function TreeShape({ outline }: { outline: boolean }) {
+  const common = outline
+    ? {
+        className: "fill-plum-950 stroke-condition-haunted",
+        strokeWidth: 1,
+        strokeOpacity: TREE_OUTLINE_MAX_OPACITY,
+        vectorEffect: "non-scaling-stroke" as const,
+        strokeLinejoin: "round" as const,
+      }
+    : { className: "fill-plum-950" };
+  return (
+    // One continuous closed path: root flare, curved trunk, crown prongs, crooked branches
+    // and twigs, so the outline has no joins. Between y 204 and 340 the trunk stays within
+    // x 14..42. The big branch's underside passes through the Swing pivot at (84, 204).
+    <path {...common} d={TREE_PATH} />
+  );
+}
+
+function SwingScene({ animate, ghost }: { animate: boolean; ghost: boolean }) {
+  const swingStyle = {
+    transformOrigin: `${PIVOT.x}px ${PIVOT.y}px`,
+    ...(animate
+      ? { animationDuration: `${swingCssDurationSec()}s`, animationDirection: "alternate" as const }
+      : {}),
+  };
+  return (
+    <g data-testid="night-sky-swing" className={animate ? "ns-anim-swing" : undefined} style={swingStyle}>
+      {/* Ropes (about 126 long) and seat: plastic-500 at 0.7, set per element so the ghost is not dimmed. */}
+      <path
+        data-testid="night-sky-swing-ropes"
+        d={`M${PIVOT.x} ${PIVOT.y} L74 330 M${PIVOT.x} ${PIVOT.y} L94 330`}
+        className="stroke-plastic-500"
+        strokeWidth="2.2"
+        fill="none"
+        strokeLinecap="round"
+        opacity="0.7"
+      />
+      <rect x="70" y="330" width="28" height="6" rx="2" className="fill-plastic-500" opacity="0.7" />
+      {ghost && (
+        <g
+          data-testid="night-sky-swing-ghost"
+          className="ns-anim-swing-ghost"
+          style={{ animationDuration: `${SWING_GHOST_CYCLE_SEC}s`, opacity: 0 }}
+        >
+          <path d="M72 330 V306 Q72 286 84 286 Q96 286 96 306 V330 L91 325 L84 331 L77 325 Z" className="fill-plastic-100" />
+          <circle cx="79" cy="304" r="2" className="fill-plum-950" />
+          <circle cx="89" cy="304" r="2" className="fill-plum-950" />
+        </g>
+      )}
+    </g>
+  );
+}
+
 export default function NightSky() {
   const reduced = useReducedMotion();
   const animate = !reduced;
   const motion = nightSkyMotion(reduced);
   const wide = useMediaQuery(WIDE_QUERY);
+  const swingWide = useMediaQuery(SWING_QUERY);
+  const height = useViewportHeight();
+  // Width is read from the same media queries as the rest of the layout.
+  const width = swingWide ? SWING_MIN_WIDTH : wide ? DESKTOP_MIN_WIDTH : 0;
+  const variant = treeVariant(width, height);
+  const showSwing = swingEnabled(width, height);
+  const showGhost = swingGhostEnabled(width, height, reduced);
+  const boxStyle = {
+    top: `${HEADER_HEIGHT_PX}px`,
+    // An SVG with auto height ignores "bottom", so the height is explicit.
+    height: `calc(100% - ${HEADER_HEIGHT_PX + SWING_BOTTOM_CLEARANCE_PX}px)`,
+    width: "calc((100% - 64rem) / 2)",
+  };
 
   const haloStyle = animate ? { animationDuration: `${motion.haloPeriodSec}s` } : undefined;
   const fogStyle = animate ? { animationDuration: `${motion.fogDrift}s` } : undefined;
@@ -118,8 +219,9 @@ export default function NightSky() {
           </svg>
         )}
 
+        <div data-testid="night-sky-dimmed" className="absolute inset-0 opacity-60">
         <svg
-          className="absolute inset-0 h-full w-full opacity-60"
+          className="absolute inset-0 h-full w-full"
           viewBox="0 0 1200 800"
           preserveAspectRatio="xMidYMax slice"
           focusable="false"
@@ -128,12 +230,6 @@ export default function NightSky() {
             {/* Rolling hills */}
             <path d="M0 640 Q200 570 420 625 T800 615 T1200 600 V800 H0 Z" className="fill-plum-800" />
             <path d="M0 690 Q300 640 600 695 T1200 680 V800 H0 Z" className="fill-plum-900" />
-
-            {/* Twisted dead tree */}
-            <g className="stroke-plum-950" fill="none" strokeLinecap="round">
-              <path d="M1060 700 Q1050 640 1068 590 Q1078 550 1060 510" strokeWidth="14" />
-              <path d="M1066 580 Q1030 560 1000 520 M1062 530 Q1090 500 1110 470 M1058 520 Q1040 490 1046 450 M1000 520 Q990 500 970 498" strokeWidth="6" />
-            </g>
 
             {/* Crooked R.I.P. headstones */}
             <Headstone x={80} y={690} lean={-6} rip />
@@ -189,6 +285,62 @@ export default function NightSky() {
             <ellipse cx="1100" cy="705" rx="360" ry="22" className="fill-plastic-300" opacity="0.14" />
           </g>
         </svg>
+
+        {/* Below 1280 px the trees sit in the dimmed layer, plain, with no outline, Swing or ghost. */}
+        {(variant === "plain" || variant === "small-left") && (
+          <svg
+            data-testid="night-sky-tree-left"
+            className={`absolute bottom-0 left-0 ${variant === "small-left" ? "h-2/5 w-24" : "h-3/5 w-32"}`}
+            viewBox="0 0 128 520"
+            preserveAspectRatio="xMinYMax meet"
+            focusable="false"
+          >
+            <TreeShape outline={false} />
+          </svg>
+        )}
+        {variant === "plain" && (
+          <svg
+            data-testid="night-sky-tree-right"
+            className="absolute bottom-0 right-0 h-3/5 w-32"
+            viewBox="0 0 128 520"
+            preserveAspectRatio="xMaxYMax meet"
+            focusable="false"
+          >
+            <g transform="translate(128 0) scale(-1 1)">
+              <TreeShape outline={false} />
+            </g>
+          </svg>
+        )}
+        </div>
+
+        {/* 1280 px and wider: trees in the side gutters, outside the dimmed layer. */}
+        {variant === "outlined" && (
+          <>
+            <svg
+              data-testid="night-sky-tree-left"
+              className="absolute left-0"
+              style={boxStyle}
+              viewBox="0 0 128 520"
+              preserveAspectRatio="xMinYMax meet"
+              focusable="false"
+            >
+              <TreeShape outline />
+              {showSwing && <SwingScene animate={animate} ghost={showGhost} />}
+            </svg>
+            <svg
+              data-testid="night-sky-tree-right"
+              className="absolute right-0"
+              style={boxStyle}
+              viewBox="0 0 128 520"
+              preserveAspectRatio="xMaxYMax meet"
+              focusable="false"
+            >
+              <g transform="translate(128 0) scale(-1 1)">
+                <TreeShape outline />
+              </g>
+            </svg>
+          </>
+        )}
       </div>
       {/* Keyframes live in a sibling after the root, so the root itself holds no text. */}
       <style>{NIGHT_CSS}</style>

@@ -380,7 +380,7 @@ tokens), and loads no image files (16.22, 16.23).
     every setting and `nightSkyMotion(false)` has `haloPeriodSec >= 4`, `lightFlickerHz <=
     8`, a swing period of 4 and a swing angle of 8.
   - _Requirements: 17.6, 17.7, 17.8, 17.17, 17.22, 17.23, 17.24, 17.26, 17.27_
-- [ ] 21.3 `NightSky` trees, Swing and Swing ghost (depends on 21.2)
+- [x] 21.3 `NightSky` trees, Swing and Swing ghost (depends on 21.2)
   - In `frontend/src/components/NightSky/index.tsx`, draw the trees as described in
     design.md. From 1280 px up, with a positive box height: the Left tree, the Swing and the
     Swing ghost in ONE inline SVG (no seam) in the left Side gutter box (top 73 px to bottom

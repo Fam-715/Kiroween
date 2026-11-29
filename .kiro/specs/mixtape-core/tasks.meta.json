@@ -601,6 +601,28 @@
         "chatSessionId": "sess_20ff3995-e044-4e80-9eaa-c0679bea9271",
         "timestamp": 1795960091984
       }
+    ],
+    "21.3 `NightSky` trees, Swing and Swing ghost (depends on 21.2)": [
+      {
+        "executionId": "a309e1b2-0359-4eda-84dd-f92c82961663",
+        "chatSessionId": "sess_5dab2430-711a-43bc-820c-2919d47552fd",
+        "timestamp": 1795960674084
+      },
+      {
+        "executionId": "a309e1b2-0359-4eda-84dd-f92c82961663",
+        "chatSessionId": "sess_5dab2430-711a-43bc-820c-2919d47552fd",
+        "timestamp": 1795963759855
+      },
+      {
+        "executionId": "a5cbe258-0634-463c-acba-e8d41686ae0c",
+        "chatSessionId": "sess_5dab2430-711a-43bc-820c-2919d47552fd",
+        "timestamp": 1795964121221
+      },
+      {
+        "executionId": "a5cbe258-0634-463c-acba-e8d41686ae0c",
+        "chatSessionId": "sess_5dab2430-711a-43bc-820c-2919d47552fd",
+        "timestamp": 1795967085128
+      }
     ]
   }
 }
