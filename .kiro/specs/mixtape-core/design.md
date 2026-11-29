@@ -260,6 +260,38 @@ them inline.
   fixed), with height from a CSS custom property `--decor-h` (64px, 40px below a 640px
   breakpoint), so it never covers content (16.4–16.5). With `useReducedMotion` true, flames, spider and any scale/opacity loops
   render at their rest frame — same markup, no animation — per 16.20.
+- `NightSky/` (Requirement 17): `<NightSky />`, rendered once by `Layout` as its first child,
+  so it paints behind everything else. It reads `useReducedMotion` itself and takes no props
+  that carry text. The root is one inline SVG/CSS element with `position: fixed; inset: 0`, a
+  z-index below all page content (for example `-z-10` on a root that creates no stacking
+  trap), `aria-hidden="true"` and `pointer-events: none`. It contains no text and loads no
+  image or external asset (17.14, 17.15, 17.19). Layers, back to front:
+  - Sky: a plum gradient from the design-system plum tokens, dimmed so that text, button and
+    condition-label contrast is unchanged from before the backdrop (17.1, 17.16).
+  - Moon: a large full moon in `condition-worn` yellow with a soft halo (17.2). The halo
+    pulses by animating `opacity` with a period of at least 4 s (17.6).
+  - Bats: `domain/nightSky.ts#batsFor` supplies the set. Each bat is an SVG silhouette with
+    two wing groups. The wings flap with a `transform: scaleY` loop, and the bat crosses the
+    sky with a `transform: translate` keyframe along its own path (17.9–17.13). Each bat
+    has its own `animation-duration` (speed), scale (size), path and `animation-delay`
+    (random start time), so the sky does not repeat a pattern.
+  - Graveyard silhouette: along the bottom, in plum shades: rolling hills, crooked R.I.P.
+    headstones, a leaning cross, an iron gate and a twisted dead tree (17.3). The R.I.P.
+    marks are drawn as SVG paths, not text, to keep the "no text" rule (17.15).
+  - Grave lights: several small `label-orange` / `condition-worn` lights between the graves,
+    each flickering by `opacity` at no more than 8 Hz (17.4, 17.7).
+  - Fog layer: a translucent band over the graveyard that drifts slowly with a
+    `transform: translateX` loop (17.5, 17.8).
+  Only `transform` and `opacity` are animated (17.20). Colours come from Tailwind theme
+  tokens, never inline hex (17.18). The Bat count follows the viewport: a `useMediaQuery`-style
+  check on `(min-width: 640px)` picks the desktop or mobile count (17.9, 17.10), and bats are
+  generated once per mount with a fixed seed per count, so a resize does not restart every
+  flight. With `useReducedMotion` true, the component renders the same sky, Moon and
+  Graveyard silhouette, but applies no animation classes or inline animation styles to the
+  halo, bats, wings, lights or fog. Bats are drawn at a rest position, or omitted, and the
+  Moon and Graveyard silhouette are always drawn (17.17).
+  `NightSky` does not replace `SpookyDecor`. The Decor strip (Requirement 16) stays at the
+  bottom, in normal flow after the footer, and the fixed backdrop sits behind it (17.21).
 - `TapeSpirit/`: `<TapeSpirit condition={Condition} reducedMotion={boolean} />`. Pure
   presentational wrapper around `domain/haunting.ts#figureFor`: renders an inline SVG
   drifting ghost for `"ghost"`, a static-ish reaper silhouette for `"reaper"`, or nothing
@@ -315,6 +347,16 @@ State machine: `idle → requesting_mic → recording → review → submitting 
   Mint, Worn and Warped. Pure and total over `Condition`, so it gives the same answer for
   any strength inside a condition's band (16, correctness property). `TapeSpirit` is the
   only consumer; it does not decide the figure itself.
+- `domain/nightSky.ts` (frontend only, Requirement 17): `batCountRange(viewportWidth):
+  {min, max}` (4–6 at 640 px or more, 2–3 below), `batsFor(viewportWidth, seed): Bat[]` and
+  `nightSkyMotion(reducedMotion): MotionSettings`. A `Bat` is `{id, pathIndex, speedSec,
+  size, delaySec}`, with bounds fixed as named constants (speed 14–40 s per crossing, size
+  0.6–1.4, delay 0–20 s, at least 6 distinct paths). `batsFor` is deterministic for a given
+  seed, returns a count inside `batCountRange`, and gives no two bats the same path, speed
+  and size together. `nightSkyMotion` returns the animation settings `{haloPeriodSec,
+  lightFlickerHz, fogDrift, batFlight, wingFlap}`: with reduced motion all are 0, and
+  otherwise `haloPeriodSec >= 4` and `lightFlickerHz <= 8`. `NightSky` only renders what
+  these functions return.
 - `domain/shelfLayout.ts` (frontend only, Requirement 16): `layoutShelf<T>(tapes: readonly
   T[], perPlank: number): T[][]`. Chunks `tapes` into planks of at most `perPlank` items
   each, in input order, filling each plank before starting the next (`Math.ceil(perPlank)`-
@@ -432,11 +474,25 @@ flicker; Haunted = vignette, Tape ghost behind the cassette (`TapeSpirit`). All 
     order (concatenating the planks reproduces the input), puts at most `perPlank` tapes on
     any plank, and never leaves an earlier plank with room while a later plank holds tapes
     (filled before moving to the next).
+  - `nightSky.ts` (Requirement 17): for any viewport width, `batsFor` returns 4–6 bats at 640
+    px or more and 2–3 below; for any seed, every bat has a path, speed, size and start time
+    within the defined bounds, and no two bats in a set share path, speed and size;
+    `batsFor` is deterministic for the same width and seed. `nightSkyMotion(true)` returns 0
+    for every animation setting, while `nightSkyMotion(false)` has `haloPeriodSec >= 4` and
+    `lightFlickerHz <= 8`.
 - **Unit/API (pytest)**: each endpoint, listener scoping, 400/403/409/422 paths, recall text
   not stored.
 - **Component (Vitest + RTL)**: keyboard controls, reduced-motion fallbacks, Recorder
   capacity and key term errors, typing fallback when `SpeechRecognition` is missing, the
   "The tape remembers…" toast.
+- **Component (Vitest + RTL), `NightSky`** (Requirement 17): the root has `aria-hidden="true"`
+  and `pointer-events: none` and is fixed with a z-index below content; it has no text
+  content; rendering `Layout` mounts exactly one `NightSky`, as the first child, with
+  `SpookyDecor` still after the footer; with a 1024 px viewport (mocked `matchMedia`) it
+  shows 4–6 bats, and with a 480 px viewport it shows 2–3; with `useReducedMotion` mocked to
+  true no element has an animation class or animation style, and the Moon and Graveyard
+  silhouette are still in the DOM. Visual look (colours, shapes, contrast) is checked by
+  eye, not by automated tests, because it is UI rendering.
 
 ## Optional (not in the MVP)
 
