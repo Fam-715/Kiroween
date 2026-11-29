@@ -5,6 +5,7 @@ import { Link, NavLink, Route, Routes } from "react-router-dom";
 import { getSettings } from "../../api/tapes";
 import CassettePlayer from "../CassettePlayer";
 import JCard from "../JCard";
+import NightSky from "../NightSky";
 import Recorder from "../Recorder";
 import SpookyDecor from "../SpookyDecor";
 import SettingsPanel, { DemoModeBadge, TimeWarpBadge } from "../Settings";
@@ -67,7 +68,8 @@ export default function Layout() {
   }, []);
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-plum-950 text-ink font-type flex flex-col">
+    <div className="isolate min-h-screen overflow-x-clip bg-plum-950 text-ink font-type flex flex-col">
+      <NightSky />
       <a className="skip-link" href="#main-content">
         Skip to main content
       </a>
