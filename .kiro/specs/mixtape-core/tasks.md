@@ -292,6 +292,52 @@ tokens), and loads no image files (16.22, 16.23).
     tapes (every plank except the last is full).
   - **Validates: Requirements 16.15, 16.16**
 
+- [ ] 20. NightSky backdrop (Requirement 17)
+  - Task 20 is numbered after task 19 only because tasks 18 and 19 already existed. Do it
+    after task 19 and before task 18. It is frontend only, uses original inline SVG/CSS with
+    Design-system colours (`tailwind.config.ts` tokens, no inline hex), loads no image files
+    (17.18, 17.19), and animates only `transform` and `opacity` (17.20).
+- [ ] 20.1 `domain/nightSky.ts` (pure, frontend only)
+  - Create `frontend/src/domain/nightSky.ts` with `batCountRange(viewportWidth)` (4–6 at 640 px
+    or more, 2–3 below), `batsFor(viewportWidth, seed): Bat[]` and
+    `nightSkyMotion(reducedMotion): MotionSettings`, as specified in design.md. A `Bat` is
+    `{id, pathIndex, speedSec, size, delaySec}`, with bounds as named constants (speed 14–40 s,
+    size 0.6–1.4, delay 0–20 s, at least 6 distinct paths). `batsFor` is deterministic for a
+    given width and seed and gives no two bats the same path, speed and size together.
+    `nightSkyMotion` returns `{haloPeriodSec, lightFlickerHz, fogDrift, batFlight, wingFlap}`:
+    all 0 with reduced motion, otherwise `haloPeriodSec >= 4` and `lightFlickerHz <= 8`.
+  - _Requirements: 17.6, 17.7, 17.9, 17.10, 17.12, 17.13, 17.17_
+- [ ]* 20.1a Property test for `nightSky.ts`
+  - fast-check test: **Property: bat count and bounds follow viewport width and seed.** For any
+    viewport width, `batsFor` returns 4–6 bats at 640 px or more and 2–3 below, and the count
+    lies inside `batCountRange`. For any seed, every bat's path, speed, size and delay are
+    within the defined bounds, no two bats in a set share path, speed and size, and the result
+    is the same for the same width and seed. `nightSkyMotion(true)` is 0 for every setting;
+    `nightSkyMotion(false)` has `haloPeriodSec >= 4` and `lightFlickerHz <= 8`.
+  - **Validates: Requirements 17.6, 17.7, 17.9, 17.10, 17.12, 17.13, 17.17**
+- [ ] 20.2 `NightSky` component rendered once in `Layout` (depends on 20.1)
+  - Create `frontend/src/components/NightSky/index.tsx`: one inline SVG/CSS root with
+    `position: fixed; inset: 0`, a z-index below all page content, `aria-hidden="true"`,
+    `pointer-events: none` and no text. Layers back to front: plum sky gradient dimmed so text
+    contrast is unchanged, Moon with a pulsing halo, Bats, Graveyard silhouette (hills,
+    crooked R.I.P. headstones drawn as paths, leaning cross, iron gate, twisted dead tree),
+    Grave lights, Fog layer.
+  - Render it once in `Layout` as its first child, with `SpookyDecor` still after the footer in
+    normal flow.
+  - Use `batsFor` with a `(min-width: 640px)` media query check (bats generated once per mount
+    with a fixed seed per count, so a resize does not restart every flight). Each bat gets
+    its own path, speed, size and random start delay, and flaps its wings.
+  - Use `useReducedMotion` with `nightSkyMotion`: with reduced motion on, apply no animation
+    classes or inline animation styles to the halo, bats, wings, lights or fog; always draw
+    the Moon and the Graveyard silhouette.
+  - Tests (Vitest + RTL, mocked `matchMedia` and `useReducedMotion`): the root has
+    `aria-hidden="true"` and `pointer-events: none` and no text content; rendering `Layout`
+    mounts exactly one `NightSky` as the first child, with `SpookyDecor` after the footer;
+    a 1024 px viewport shows 4–6 bats and a 480 px viewport shows 2–3; with reduced motion on,
+    no element has an animation class or style, and the Moon and Graveyard silhouette are
+    still in the DOM.
+  - _Requirements: 17.1–17.21_
+
 - [ ] 18. Deploy and polish
   - Deploy backend (Render) with `ALLOW_TIME_WARP=true`, and frontend (Vercel). Set env vars.
   - Smoke test on desktop and phone (HTTPS microphone permission, Chrome speech, Firefox
@@ -302,7 +348,7 @@ tokens), and loads no image files (16.22, 16.23).
   - Record the demo video using the sample tape and time warp, and capture screenshots for
     Devpost.
   - Deploy early (day 9 at the latest) and keep days 10–11 for polish and the write-up.
-  - _Requirements: all MVP, 16_
+  - _Requirements: all MVP, 16, 17_
 
 ## Optional (only if time allows, in priority order)
 

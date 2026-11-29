@@ -55,6 +55,16 @@ trading are Optional.
 - **Tape spine**: the J-card spine of a cassette standing on a shelf plank, showing the
   title, length and condition.
 - **Design-system colours**: the colour tokens defined in `tailwind.config.ts`.
+- **Night sky backdrop**: the full-page decorative scene drawn behind all content on every
+  page, made of the Moon, the Graveyard silhouette, Grave lights, the Fog layer and Bats.
+- **Moon**: the large full moon of the Night sky backdrop, with a soft halo.
+- **Graveyard silhouette**: the dark shapes along the bottom of the Night sky backdrop:
+  rolling hills, crooked R.I.P. headstones, a leaning cross, an iron gate and a twisted dead
+  tree.
+- **Grave light**: a small flickering candle or lantern light placed between the graves.
+- **Fog layer**: a thin band of fog drifting across the Graveyard silhouette.
+- **Bat**: a bat silhouette with flapping wings that flies across the sky of the Night sky
+  backdrop.
 
 ## Requirements
 
@@ -597,3 +607,58 @@ capacity of at least 1, the shelf layout places every tape exactly once, keeps t
 order, puts at most the capacity on each plank, and fills each plank before starting the
 next. With reduced motion on, every animation setting for the flame, spider, ghost and hover
 is 0. Flame flicker frequency is never above 8 Hz._
+
+### Requirement 17: Haunted night sky backdrop
+
+**User Story:** As a student, I want every page to sit under a haunted night sky with a
+full moon, a graveyard and flying bats, so that the whole app feels like a spooky dorm
+night without making anything harder to read.
+
+#### Acceptance Criteria
+
+1. THE Night sky backdrop SHALL appear behind all content on every page and SHALL show a
+   dark night sky.
+2. THE Night sky backdrop SHALL show the Moon as a large full moon in yellow-orange with a
+   soft halo.
+3. THE Night sky backdrop SHALL show the Graveyard silhouette along the bottom of the page,
+   containing rolling hills, crooked R.I.P. headstones, a leaning cross, an iron gate and a
+   twisted dead tree.
+4. THE Night sky backdrop SHALL show several Grave lights between the graves.
+5. THE Night sky backdrop SHALL show a Fog layer across the Graveyard silhouette.
+6. THE Moon halo SHALL pulse with a period of at least 4 seconds.
+7. THE Grave lights SHALL flicker at a frequency of at most 8 Hz.
+8. THE Fog layer SHALL drift slowly across the Graveyard silhouette.
+9. WHILE the viewport width is 640 px or more, THE Night sky backdrop SHALL show 4 to 6
+   Bats.
+10. WHILE the viewport width is below 640 px, THE Night sky backdrop SHALL show 2 to 3 Bats.
+11. THE Night sky backdrop SHALL animate each Bat flapping its wings while the Bat flies
+    across the sky.
+12. THE Night sky backdrop SHALL give each Bat its own flight path, speed and size.
+13. WHEN a Bat starts a flight, THE Night sky backdrop SHALL choose the start time at
+    random, so that the sky does not repeat the same pattern.
+14. THE Night sky backdrop SHALL be fixed in position, SHALL use a z-index below all page
+    content, and SHALL have `aria-hidden="true"` and `pointer-events: none`.
+15. THE Night sky backdrop SHALL contain no text.
+16. THE Night sky backdrop SHALL be dim enough that the contrast ratio of every text,
+    button and condition label on every page is the same as it was before the backdrop was
+    added.
+17. WHERE the user has `prefers-reduced-motion` enabled, THE Night sky backdrop SHALL draw
+    the Moon and the Graveyard silhouette without any Bat flight, wing flapping, Grave
+    light flicker, Fog layer drift or Moon halo pulse.
+18. THE Night sky backdrop SHALL be drawn with original inline SVG or CSS that uses only
+    Design-system colours: condition-worn yellow and label-orange for the Moon and the
+    Grave lights, and plum shades for the sky and the silhouettes.
+19. THE system SHALL NOT load any image file or external asset to draw the Night sky
+    backdrop.
+20. THE Night sky backdrop SHALL animate only the CSS `transform` and `opacity`
+    properties.
+21. THE Night sky backdrop SHALL keep the Decor strip (Requirement 16) at the bottom of
+    the page, in normal page flow after the footer.
+
+_Property (PBT): the number of Bats is a pure function of viewport width: 4 to 6 at 640 px
+or more and 2 to 3 below 640 px. For any random seed, every generated Bat has a path,
+speed, size and start time within the defined bounds, and two Bats in the same set never
+share the same path, speed and size. With reduced motion on, every animation setting for
+the Bats, wings, lights, fog and halo is 0, while the Moon and the Graveyard silhouette are
+still drawn. Light flicker frequency is never above 8 Hz, and the halo pulse period is
+never below 4 seconds._
