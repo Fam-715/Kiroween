@@ -344,7 +344,7 @@ tokens), and loads no image files (16.22, 16.23).
   - Task 21 is numbered after task 20 only because tasks 18 to 20 already existed. Do it
     after task 20 and before task 18. It is frontend only and loads no image files. Every
     subtask must leave `npm test`, `tsc -b` and `npm run build` passing.
-- [ ] 21.1 `SpookyDecor` corner groups
+- [x] 21.1 `SpookyDecor` corner groups
   - Rework `frontend/src/components/SpookyDecor/index.tsx` into a bottom-left group and a
     bottom-right group with an empty middle (a flex row with `justify-content:
     space-between`). From 640 px up: 3–5 candles in total and 2–3 jack-o'-lanterns, split

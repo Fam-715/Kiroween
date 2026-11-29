@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 import {
   BAT_PATH_COUNT,
@@ -77,23 +78,6 @@ const LIGHTS: ReadonlyArray<{ x: number; y: number; r: number; delay: number; cl
   { x: 900, y: 724, r: 5, delay: 0.19, cls: "fill-label-orange" },
   { x: 1120, y: 700, r: 4, delay: 0.31, cls: "fill-condition-worn" },
 ];
-
-function useMediaQuery(query: string): boolean {
-  const read = () =>
-    typeof window !== "undefined" && typeof window.matchMedia === "function"
-      ? window.matchMedia(query).matches
-      : true;
-  const [matches, setMatches] = useState<boolean>(read);
-  useEffect(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
-    const mql = window.matchMedia(query);
-    const onChange = () => setMatches(mql.matches);
-    onChange();
-    mql.addEventListener?.("change", onChange);
-    return () => mql.removeEventListener?.("change", onChange);
-  }, [query]);
-  return matches;
-}
 
 function MoonShape({
   cx,
