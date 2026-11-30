@@ -15,7 +15,7 @@ watch it happen. Mint becomes Worn, then Warped, then Haunted, and something mov
 And your own recording decays with it. The more you forget, the more it warps.
 Review it, and the tape heals. Each good recall makes the memory last longer, so the next
 review comes later. That's spaced repetition, hidden inside a cassette.
-We built it in Kiro with spec-driven development. Sixteen requirements became a design and
+We built it in Kiro with spec-driven development. Eighteen requirements became a design and
 a task list, and every task ran from the spec.
 Steering keeps Kiro on our product and style. Property-based tests check the maths:
 strength always stays between zero and a hundred, and memory never recovers on its own.

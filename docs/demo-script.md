@@ -31,7 +31,9 @@ recall restores the track to Mint. So prepare it in the same window you will rec
 5. Keep this window open for every scene. The recording only exists in this browser.
 
 **Ten minutes before**
-- Browser zoom 110–125%, bookmarks bar hidden, F11 full screen.
+- Browser zoom 110–125%, bookmarks bar hidden, F11 full screen. Check that the two trees and
+  the swing show at the sides. They only appear when the page is at least 1280 px wide, so
+  on a small laptop lower the zoom until they do.
 - Windows **Do not disturb** on. Discord, WhatsApp and email closed.
 - Kiro window ready: `tasks.md` on the Task list view, `.kiro` folder expanded.
 - Focus sound: **Brown noise** is the safest on most speakers.
@@ -53,7 +55,8 @@ recall restores the track to Mint. So prepare it in the same window you will rec
 ### 1. Hook (0:00–0:15)
 **Screen:** `docs/video/title-card.html` (F11, about 6 s), then the live site's wooden shelf
 with the sample tape on it. Scroll down slowly once so the candles, jack-o'-lanterns and the
-crawling spider at the bottom are seen.
+crawling spider at the bottom are seen. The shelf is shown under the moon, with the swing and
+its ghost at the side. Move the 👻 pointer over a button once.
 
 > You study for hours, and a week later most of it is gone. Nothing warns you.
 > So we brought back the cassette tape, because tapes do two things your notes don't.
@@ -123,13 +126,13 @@ lagging strand is made in Okazaki fragments." → **Submit recall** → a high s
 **Screen:** Kiro. Show each item for 3–5 seconds:
 1. `.kiro/steering/` (product.md, tech.md, design-system.md with fileMatch).
 2. `.kiro/specs/mixtape-core/` requirements → design → Task list with "Task completed" on
-   every task, including task 19 (the spooky atmosphere, Requirement 16).
+   every task, including tasks 19–21 (the spooky atmosphere, night sky and ghost pointer, Requirements 16–18).
 3. A property-based test file (`backend/tests/domain/test_strength.py`) and a green test run
-   (111 backend and 220 frontend tests).
+   (111 backend and 249 frontend tests).
 4. `.kiro/hooks/spec-coverage-check.json`, and a chat where "1 hook triggered" found a gap.
 5. `.kiro/agents/pbt-reviewer.md` and `.kiro/settings/mcp.json`.
 
-> We built it in Kiro with spec-driven development. Sixteen requirements became a design and
+> We built it in Kiro with spec-driven development. Eighteen requirements became a design and
 > a task list, and every task ran from the spec.
 > Steering keeps Kiro on our product and style. Property-based tests check the maths:
 > strength always stays between zero and a hundred, and memory never recovers on its own.
