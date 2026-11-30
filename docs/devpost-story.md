@@ -63,6 +63,9 @@ session. So we resurrected the cassette, not as nostalgia, but as a study method
 - **A haunted room.** Candles flicker, jack-o'-lanterns glow and a spider crawls across its
   web along the bottom of every page. With reduced motion turned on, it all stays still, and
   a tape's condition is always written out, never shown only by colour or a ghost.
+- **A haunted night sky.** A full moon hangs over a graveyard behind every page. On wide
+  screens, two dead trees stand in the side margins, and a swing hangs from the left tree
+  where a faint ghost appears every few seconds. On a computer, your mouse pointer is a 👻.
 - **Demo helpers for judges.** Demo mode (1-minute tracks), a sample tape with tracks at
   every condition, and a clearly labelled time warp where one day passes every minute.
 
@@ -73,7 +76,7 @@ We built the whole app in **Kiro**, using spec-driven development from the first
    steering, so Kiro understood the product and our vocabulary (tape, side, track,
    interlude) from its first chat. A `design-system.md` steering file loads only when
    frontend files are open.
-2. **Spec before code.** We wrote 16 requirements, each with an acceptance list and a
+2. **Spec before code.** We wrote 18 requirements, each with an acceptance list and a
    property-based testing statement, then a design and a task list. Before writing any
    code, we asked Kiro for a read-only consistency check across all three files. It found
    7 real problems, such as a session "stop" that could apply the abandon penalty twice.
@@ -85,7 +88,7 @@ We built the whole app in **Kiro**, using spec-driven development from the first
    always stays between 0 and 100, it never increases on its own, every saved tape fits its
    side, duplicate network events apply exactly once, and the frontend's prediction matches
    the backend for the same inputs, and the shelf places every tape exactly once. In
-   total the app has 111 backend and 220 frontend tests.
+   total the app has 111 backend and 249 frontend tests.
 5. **A hook that guards the spec.** An agent hook runs whenever `requirements.md` or
    `design.md` is saved and reports any requirement that no task covers. It caught a real
    gap: the rule that time warp must never speed up the focus timer had no task.
@@ -94,6 +97,9 @@ We built the whole app in **Kiro**, using spec-driven development from the first
    Instead of just asking for it, we added it as Requirement 16 with 24 acceptance criteria
    and three tasks. While writing it, Kiro noticed it contradicted an older requirement (the
    player's "shadow figures") and we settled that in the spec before any code was written.
+   The night sky (Requirement 17) and the ghost pointer (Requirement 18) went through the
+   spec the same way. When we swapped the flying creatures for a haunted swing, we changed
+   the requirement first, then Kiro changed the code and property tests to match.
 7. **A custom agent and MCP.** A read-only `pbt-reviewer` agent compares the code with the
    spec's properties and lists missing property tests. The fetch MCP server let Kiro check
    our Web Speech, MediaRecorder and IndexedDB research against MDN.
@@ -135,7 +141,7 @@ gets an anonymous listener ID.
 - Privacy by design: your voice stays in your browser, and the server never stores what you
   said, only the score. We tested that directly against the database.
 - The maths is checked by property-based tests on both the backend and frontend, and the
-  two must agree: 331 tests in total.
+  two must agree: 360 tests in total.
 - It's spooky without being inaccessible: every animation respects reduced motion, and a
   tape's condition is always readable as text.
 - Three students, three Kiro workflows, one spec: every feature traces back to a
