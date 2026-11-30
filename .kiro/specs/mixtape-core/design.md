@@ -251,10 +251,18 @@ them inline.
   a "TIME WARP ON" label), and a "Load sample tape" button.
 - `Toast/`: short messages, including "The tape remembers…".
 - `SpookyDecor/`: the decorative strip required by Requirement 16, rendered once by
-  `Layout` (not per page), fixed to the bottom of the viewport. Inline SVG: 3–5 candles
-  with flickering flames (opacity/height jitter, ≤8 Hz), 2–3 jack-o'-lanterns (static carved
-  face, no flicker), and one corner spider web with a spider that crawls along a strand
-  every 8–20 s (random interval re-picked after each crawl). The whole strip is
+  `Layout` (not per page), at the end of the page in normal flow (see below). Inline SVG,
+  laid out as two groups with an empty middle (16.1, 16.25): a flex row with
+  `justify-content: space-between`, a left group (`DecorGroupLeft`) and a right group
+  (`DecorGroupRight`), each `flex: 0 0 auto` with a `max-width` of 50% minus the page
+  gutter, so the groups never overlap or clip at 360 px and the middle stays empty. Each
+  group holds a mix of candles, jack-o'-lanterns and webs, and the groups together hold 3–5
+  candles with flickering flames (opacity/height jitter, ≤8 Hz), 2–3 jack-o'-lanterns
+  (static carved face, no flicker), and the spider on one web that crawls along a strand
+  every 8–20 s (random interval re-picked after each crawl). Below 640 px the strip shows
+  exactly 3 candles (2 in `DecorGroupLeft`, 1 in `DecorGroupRight`) and 1 pumpkin in each
+  group, drawn at a smaller SVG scale so that both groups fit side by side at 360 px with no
+  overlap and no cut-off (16.5, 16.25). The whole strip is
   `aria-hidden="true"`, `pointer-events: none`, and contains no text, satisfying 16.1–16.3.
   The strip sits in normal page flow as the last child of `Layout`, after the footer (not
   fixed), with height from a CSS custom property `--decor-h` (64px, 40px below a 640px
@@ -270,28 +278,139 @@ them inline.
     condition-label contrast is unchanged from before the backdrop (17.1, 17.16).
   - Moon: a large full moon in `condition-worn` yellow with a soft halo (17.2). The halo
     pulses by animating `opacity` with a period of at least 4 s (17.6).
-  - Bats: `domain/nightSky.ts#batsFor` supplies the set. Each bat is an SVG silhouette with
-    two wing groups. The wings flap with a `transform: scaleY` loop, and the bat crosses the
-    sky with a `transform: translate` keyframe along its own path (17.9–17.13). Each bat
-    has its own `animation-duration` (speed), scale (size), path and `animation-delay`
-    (random start time), so the sky does not repeat a pattern.
   - Graveyard silhouette: along the bottom, in plum shades: rolling hills, crooked R.I.P.
-    headstones, a leaning cross, an iron gate and a twisted dead tree (17.3). The R.I.P.
-    marks are drawn as SVG paths, not text, to keep the "no text" rule (17.15).
+    headstones, a leaning cross, an iron gate and two twisted dead trees (17.3). The R.I.P.
+    marks are drawn as SVG paths, not text, to keep the "no text" rule (17.15). The hills,
+    headstones, cross and gate form the dimmed graveyard group. At 1280 px and wider the
+    two trees are not in it; below 1280 px they are (see Trees below).
+  - Trees (17.3, 17.18, 17.22): all trees are plum-950 and behind all content.
+    `treeVariant(width, height)` from `domain/nightSky.ts` picks what to draw:
+    - 1280 px and wider with a Tree box of positive height (`"outlined"`): `LeftTree` and
+      `RightTree` are two inline SVGs outside the dimmed graveyard group, so they are not
+      dimmed. They do not use the cropped 1200x800 scene. The `LeftTree` SVG also contains
+      the Swing and the Swing ghost (below), in one SVG with no seam. Each SVG fills its
+      Tree box: `position: absolute` inside the fixed `NightSky` root, `top: 73px`
+      (`HEADER_HEIGHT_PX`), `bottom: 140px`
+      (`SWING_BOTTOM_CLEARANCE_PX`), width `calc((100% - 64rem) / 2)` of the fixed
+      backdrop (the Side gutter outside the `max-w-5xl` column, 128 px at exactly 1280 px),
+      `left: 0` (Left) or `right: 0` (Right). Each has a tall, narrow `viewBox` (for
+      example 128 wide by about 520 high) and `preserveAspectRatio="xMinYMax meet"` (Left)
+      or `"xMaxYMax meet"` (Right), so it scales to fit and nothing is cropped. Each trunk
+      ends exactly at the bottom edge of the viewBox with a root flare and a small mound in
+      plum-950. The back hills' crest in the gutters reaches the box bottom (140 px above the
+      viewport bottom), so the base looks rooted on the hills. The viewBox includes a margin
+      of at least the stroke width, so the branches, outline and the Swing's whole arc stay
+      inside the box. The outline is a thin `condition-haunted` stroke: `stroke-opacity` at
+      most `TREE_OUTLINE_MAX_OPACITY = 0.5`, `vector-effect: non-scaling-stroke`, no filter,
+      blur or drop shadow (the narrow exception in 17.18). It is static, decorative only and
+      shows no tape condition. When `height - 213` is not above 0 (`treeVariant` returns
+      `"none"`), neither tree nor the Swing is drawn.
+    - 640 px to 1279 px (`"plain"`): both trees are plain plum-950 silhouettes, with no
+      outline, Swing or ghost. Each tree is its own inline SVG, anchored to its edge and
+      the bottom with the same `meet` rule, inside the dimmed graveyard layer wrapper, so
+      they get the layer's existing opacity and text contrast (17.16) stays as it is today.
+      "Clearly visible" (17.3) is not required here.
+    - Below 640 px (`"small-left"`): only a smaller Left tree, its own inline SVG inside the
+      dimmed graveyard layer wrapper, scaled to fit with `meet` so no branch is cropped by
+      the viewport edge. The Right tree is not drawn.
+    Because the trees are outside the dimmed group only at 1280 px and wider, where they sit
+    in the side gutters and never behind text, 17.16 holds in every range.
+  - Swing (`SwingScene`, 17.23, 17.25, 17.27): rendered only when `swingEnabled(width,
+    height)` is true (1280 px and wider with a Tree box of positive height); otherwise
+    nothing is drawn. It is not a separate SVG: it is a `<g>` inside the `LeftTree` SVG,
+    hung from a branch of the same tree, so there is no seam. That `<g>` is not inside the
+    dimmed graveyard group (the whole `LeftTree` SVG is outside it at this width), so the
+    ghost keeps its opacity (17.25). Two ropes and an empty seat are drawn in the swing
+    `<g>`. The viewBox holds the branch, the ropes and the whole swing arc at ±8°, with the
+    lowest point of the arc, the seat and the ghost above the base of the trunk and inside
+    the viewBox margin, so the Swing's full movement stays inside the Tree box (17.22). That
+    box is at least 140 px above the viewport bottom and below the 73 px header, and it
+    scales down when the window is short (17.27, which keeps the Swing clear of the footer
+    and Decor strip, 117 px together at 1280x720, while the backdrop stays fixed, 17.14). The
+    swing `<g>` sets `transform-origin` to the point where the two ropes meet the branch. It
+    uses a CSS keyframe `swing` from −8° to +8° with `ease-in-out`,
+    `animation-direction: alternate` and `animation-iteration-count: infinite`. With
+    `alternate`, each keyframe pass is half of a full back-and-forth, so the CSS
+    `animation-duration` is `SWING_PERIOD_SEC / 2 = 2 s`, which gives the 4 s period of 17.23.
+    The component sets it from `swingCssDurationSec()`, never from a literal. No JavaScript
+    timer, `requestAnimationFrame` or state drives it.
+  - Swing ghost (17.24): a faint ghost `<g>` nested inside the swing `<g>`, so it moves with
+    the swing. It is an approved exception to the product.md rule that the horror reflects
+    app state, because it is decorative and shows no tape condition. It runs a separate
+    10 s CSS keyframe `swing-ghost`, unchanged by the 2 s swing duration, that animates only
+    `opacity`: 0 at
+    0–10%, 0 → 0.45 at 10–20% (fade in, 1 s), hold 0.45 at 20–40% (2 s), 0.45 → 0 at 40–50%
+    (fade out, 1 s), then 0 until 100% (the seat stays empty). The 0.45 peak comes from
+    `SWING_GHOST_MAX_OPACITY`, so no frame can be brighter or flash. The ghost is only
+    rendered when `swingGhostEnabled(width, height, reducedMotion)` is true (the Swing is
+    drawn and motion is allowed), and it sits in the Side gutter, never over text or
+    controls. It is a
+    decorative figure, is not tied to any tape, and does not use `figureFor` or
+    `TapeSpirit`, so it cannot signal tape condition. Swing and ghost are
+    `aria-hidden="true"`, contain no text, use `pointer-events: none` and use only
+    design-system tokens (no inline hex).
   - Grave lights: several small `label-orange` / `condition-worn` lights between the graves,
     each flickering by `opacity` at no more than 8 Hz (17.4, 17.7).
   - Fog layer: a translucent band over the graveyard that drifts slowly with a
     `transform: translateX` loop (17.5, 17.8).
   Only `transform` and `opacity` are animated (17.20). Colours come from Tailwind theme
-  tokens, never inline hex (17.18). The Bat count follows the viewport: a `useMediaQuery`-style
-  check on `(min-width: 640px)` picks the desktop or mobile count (17.9, 17.10), and bats are
-  generated once per mount with a fixed seed per count, so a resize does not restart every
-  flight. With `useReducedMotion` true, the component renders the same sky, Moon and
-  Graveyard silhouette, but applies no animation classes or inline animation styles to the
-  halo, bats, wings, lights or fog. Bats are drawn at a rest position, or omitted, and the
-  Moon and Graveyard silhouette are always drawn (17.17).
+  tokens, never inline hex (17.18). Viewport-dependent parts use `useMediaQuery`-style checks
+  on the width (`(min-width: 640px)` and `(min-width: 1280px)`) and the height, and pass
+  both to `treeVariant`, `swingEnabled` and `swingGhostEnabled`. With `useReducedMotion`
+  true, the component renders the same sky, Moon, Graveyard silhouette and trees, and,
+  where the Swing is drawn, a still Swing, but applies no animation classes or inline
+  animation styles to the halo, lights, fog or Swing, and does not render the Swing ghost
+  (17.17, 17.26). Below 1280 px there is no Swing or ghost in either setting.
   `NightSky` does not replace `SpookyDecor`. The Decor strip (Requirement 16) stays at the
   bottom, in normal flow after the footer, and the fixed backdrop sits behind it (17.21).
+- Ghost pointer (Requirement 18): CSS only, in
+  `src/styles/index.css`, not in any component, with no JavaScript, image file or package.
+  The cursor is the 👻 emoji drawn by an inline SVG data-URI (a `<text>` element in the
+  system emoji font). Each URI starts with `data:image/svg+xml;charset=utf-8,` and the SVG
+  is percent-encoded, with the emoji as `%F0%9F%91%BB` (18.1). The default ghost is 28x28
+  px and the clickable ghost is 32x32 px, which is the 32 px limit (18.1, 18.3). The hotspot
+  is the visible top centre of the ghost: it starts at `14 2` for the 28 px image and
+  `16 2` for the 32 px one, and is fine-tuned by eye. The rules sit inside
+  `@media (hover: hover) and (pointer: fine)`, so touch devices are unchanged (18.7). This
+  is the sketch:
+
+  ```css
+  :root {
+    --cursor-ghost: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%3E%3Ctext%20x=%2714%27%20y=%2723%27%20font-size=%2724%27%20text-anchor=%27middle%27%3E%F0%9F%91%BB%3C/text%3E%3C/svg%3E") 14 2, auto;
+    --cursor-ghost-hover: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2732%27%20height=%2732%27%3E%3Ctext%20x=%2716%27%20y=%2727%27%20font-size=%2728%27%20text-anchor=%27middle%27%3E%F0%9F%91%BB%3C/text%3E%3C/svg%3E") 16 2, pointer;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    html { cursor: var(--cursor-ghost); }
+    /* Clickable: excludes disabled controls and every editable text area, even with tabindex */
+    :is(a[href], button, summary, select, [role="button"], [role="link"], [tabindex]:not([tabindex="-1"]), input:is([type="button"], [type="submit"], [type="reset"], [type="checkbox"], [type="radio"], [type="range"]), label[for], .cursor-pointer):not(:disabled, [aria-disabled="true"], textarea, [contenteditable]:not([contenteditable="false"]), input:not([type="button"], [type="submit"], [type="reset"], [type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"])) { cursor: var(--cursor-ghost-hover); }
+    /* Editable text keeps the text cursor */
+    :is(input:not([type]), input:is([type="text"], [type="search"], [type="email"], [type="url"], [type="tel"], [type="password"], [type="number"]), textarea, [contenteditable]:not([contenteditable="false"])) { cursor: text; }
+    /* Disabled: keep the current cursor unless the element has its own cursor-* class */
+    :is(:disabled, [aria-disabled="true"]):not(textarea, input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="url"], [type="tel"], [type="password"], [type="number"]), [class*="cursor-"]) { cursor: auto; }
+  }
+  ```
+
+  The clickable selector is wrapped in `:is(...)`, so its specificity is higher than the
+  single-class `.cursor-pointer` utility and the ghost wins over Tailwind's `pointer`
+  without `!important` (18.3). A `textarea` or `[contenteditable]` with a `tabindex` also
+  matches `[tabindex]:not([tabindex="-1"])`, whose specificity would beat the text rule.
+  The fix is that the clickable rule excludes all editable text areas in its `:not(...)`
+  list, so no specificity contest remains (18.4). Disabled text fields keep the browser's
+  `text` cursor through the text rule. A disabled control of any other kind gets `auto`
+  unless it carries its own `cursor-*` utility (for example `cursor-not-allowed`), so its
+  current cursor is kept (18.5). Every value ends in a fallback, `auto` for the default
+  ghost and `pointer` for the clickable ghost (18.6). No hover, focus or `aria-label` styles
+  are touched, so the cursor is never the only sign of a clickable control (18.8). Tests: a
+  Vitest stylesheet test reads `index.css` as text and checks that both URIs start with
+  `data:image/svg+xml;charset=utf-8,`, contain `%F0%9F%91%BB` and no raw `<` or emoji, have
+  `width`/`height` of 28 and 32 (at most 32), have the hotspots `14 2` and `16 2` (updated
+  when fine-tuned), end in the `auto` and `pointer` fallbacks, sit inside the
+  `(hover: hover) and (pointer: fine)` media query, that the clickable rule excludes
+  `textarea` and `[contenteditable]`, and that no `url(` points at a file (no property
+  tests, as there is no domain function). Rendering of emoji inside cursor images varies by
+  browser, so the look, the hotspot and a `<textarea tabindex="0">` keeping the text cursor
+  are checked by eye in Chrome, Firefox and Edge, and the fallback cursor covers any
+  browser that rejects the image.
 - `TapeSpirit/`: `<TapeSpirit condition={Condition} reducedMotion={boolean} />`. Pure
   presentational wrapper around `domain/haunting.ts#figureFor`: renders an inline SVG
   drifting ghost for `"ghost"`, a static-ish reaper silhouette for `"reaper"`, or nothing
@@ -347,16 +466,33 @@ State machine: `idle → requesting_mic → recording → review → submitting 
   Mint, Worn and Warped. Pure and total over `Condition`, so it gives the same answer for
   any strength inside a condition's band (16, correctness property). `TapeSpirit` is the
   only consumer; it does not decide the figure itself.
-- `domain/nightSky.ts` (frontend only, Requirement 17): `batCountRange(viewportWidth):
-  {min, max}` (4–6 at 640 px or more, 2–3 below), `batsFor(viewportWidth, seed): Bat[]` and
-  `nightSkyMotion(reducedMotion): MotionSettings`. A `Bat` is `{id, pathIndex, speedSec,
-  size, delaySec}`, with bounds fixed as named constants (speed 14–40 s per crossing, size
-  0.6–1.4, delay 0–20 s, at least 6 distinct paths). `batsFor` is deterministic for a given
-  seed, returns a count inside `batCountRange`, and gives no two bats the same path, speed
-  and size together. `nightSkyMotion` returns the animation settings `{haloPeriodSec,
-  lightFlickerHz, fogDrift, batFlight, wingFlap}`: with reduced motion all are 0, and
-  otherwise `haloPeriodSec >= 4` and `lightFlickerHz <= 8`. `NightSky` only renders what
-  these functions return.
+- `domain/nightSky.ts` (frontend only, Requirement 17): named constants
+  `SWING_PERIOD_SEC = 4`, `SWING_ANGLE_DEG = 8`, `SWING_GHOST_CYCLE_SEC = 10`,
+  `SWING_GHOST_FADE_IN_SEC = 1`, `SWING_GHOST_HOLD_SEC = 2`, `SWING_GHOST_FADE_OUT_SEC = 1`,
+  `SWING_GHOST_MAX_OPACITY = 0.45`, `SWING_MIN_WIDTH = 1280`, `SWING_GHOST_MIN_WIDTH =
+  1280`, `SWING_BOTTOM_CLEARANCE_PX = 140`, `HEADER_HEIGHT_PX = 73`, `TREE_OUTLINE_MIN_WIDTH
+  = 1280`, `TREE_OUTLINE_MAX_OPACITY = 0.5` and `SMALL_TREE_MAX_WIDTH = 640` (the CSS
+  keyframes and layout take their numbers from these). Functions:
+  - `treeBoxHeight(viewportHeight): number` returns `viewportHeight - HEADER_HEIGHT_PX -
+    SWING_BOTTOM_CLEARANCE_PX` (the Tree box height; 0 or less means no box).
+  - `swingCssDurationSec(): number` returns `SWING_PERIOD_SEC / 2` (2 s): with
+    `animation-direction: alternate` one CSS pass is half of a full back-and-forth, so two
+    passes make the 4 s period.
+  - `swingEnabled(viewportWidth, viewportHeight): boolean` (true only at 1280 px or more
+    with `treeBoxHeight(viewportHeight) > 0`).
+  - `swingGhostEnabled(viewportWidth, viewportHeight, reducedMotion): boolean` (true only
+    when `swingEnabled` is true and reduced motion is off).
+  - `swingGhostOpacity(tSec, viewportWidth, viewportHeight, reducedMotion): number` (0 when
+    not enabled, otherwise the cycle's opacity at time `tSec`, always within 0 to
+    `SWING_GHOST_MAX_OPACITY`).
+  - `treeVariant(viewportWidth, viewportHeight): "none" | "small-left" | "plain" |
+    "outlined"`: `"small-left"` below 640 px, `"plain"` from 640 to 1279 px, `"outlined"` at
+    1280 px or more with a Tree box, and `"none"` at 1280 px or more without one.
+  - `nightSkyMotion(reducedMotion): MotionSettings` returns the animation settings
+    `{haloPeriodSec, lightFlickerHz, fogDrift, swingPeriodSec, swingAngleDeg}`: with reduced
+    motion all are 0 (the Swing is drawn still), and otherwise `haloPeriodSec >= 4`,
+    `lightFlickerHz <= 8`, `swingPeriodSec = 4` and `swingAngleDeg = 8`.
+  `NightSky` only renders what these functions return.
 - `domain/shelfLayout.ts` (frontend only, Requirement 16): `layoutShelf<T>(tapes: readonly
   T[], perPlank: number): T[][]`. Chunks `tapes` into planks of at most `perPlank` items
   each, in input order, filling each plank before starting the next (`Math.ceil(perPlank)`-
@@ -474,12 +610,16 @@ flicker; Haunted = vignette, Tape ghost behind the cassette (`TapeSpirit`). All 
     order (concatenating the planks reproduces the input), puts at most `perPlank` tapes on
     any plank, and never leaves an earlier plank with room while a later plank holds tapes
     (filled before moving to the next).
-  - `nightSky.ts` (Requirement 17): for any viewport width, `batsFor` returns 4–6 bats at 640
-    px or more and 2–3 below; for any seed, every bat has a path, speed, size and start time
-    within the defined bounds, and no two bats in a set share path, speed and size;
-    `batsFor` is deterministic for the same width and seed. `nightSkyMotion(true)` returns 0
-    for every animation setting, while `nightSkyMotion(false)` has `haloPeriodSec >= 4` and
-    `lightFlickerHz <= 8`.
+  - `nightSky.ts` (Requirement 17): for any viewport width, any viewport height and any
+    reduced-motion setting, `swingEnabled` is true exactly when the width is at least 1280
+    and `treeBoxHeight(height) > 0`; `treeVariant` is `"small-left"` below 640 px, `"plain"`
+    from 640 to 1279 px, `"outlined"` from 1280 px with a Tree box and `"none"` from 1280 px
+    without one; `swingCssDurationSec() * 2` equals the swing period of 4; and
+    `swingGhostEnabled` is true exactly when `swingEnabled` is true and motion is allowed;
+    for any width, height, setting and time `tSec`, `swingGhostOpacity` is within 0 to 0.45,
+    and is 0 whenever the ghost is not enabled; `nightSkyMotion(true)` returns 0 for every animation setting including the
+    swing period and angle, while `nightSkyMotion(false)` has `haloPeriodSec >= 4`,
+    `lightFlickerHz <= 8`, a swing period of 4 and a swing angle of 8.
 - **Unit/API (pytest)**: each endpoint, listener scoping, 400/403/409/422 paths, recall text
   not stored.
 - **Component (Vitest + RTL)**: keyboard controls, reduced-motion fallbacks, Recorder
@@ -488,11 +628,26 @@ flicker; Haunted = vignette, Tape ghost behind the cassette (`TapeSpirit`). All 
 - **Component (Vitest + RTL), `NightSky`** (Requirement 17): the root has `aria-hidden="true"`
   and `pointer-events: none` and is fixed with a z-index below content; it has no text
   content; rendering `Layout` mounts exactly one `NightSky`, as the first child, with
-  `SpookyDecor` still after the footer; with a 1024 px viewport (mocked `matchMedia`) it
-  shows 4–6 bats, and with a 480 px viewport it shows 2–3; with `useReducedMotion` mocked to
-  true no element has an animation class or animation style, and the Moon and Graveyard
-  silhouette are still in the DOM. Visual look (colours, shapes, contrast) is checked by
-  eye, not by automated tests, because it is UI rendering.
+  `SpookyDecor` still after the footer; with a 1440x900 viewport (mocked `matchMedia` and
+  window size) the `LeftTree` SVG contains the Swing group and the Swing ghost in one SVG,
+  the Right tree is a separate SVG, and neither tree nor the Swing is inside the dimmed
+  graveyard group; at 1440x200 (no Tree box) neither tree nor Swing is drawn; at 1024x768
+  both trees are in the dimmed layer with no outline, Swing or ghost; at 480 px only the
+  small Left tree is drawn and the Right tree is not; the Swing's CSS `animation-duration`
+  is `2s` (`SWING_PERIOD_SEC / 2`) with `animation-direction: alternate`, while the ghost
+  keeps its own `10s` cycle; the trees, Swing and ghost are `aria-hidden` and have no text;
+  with `useReducedMotion` mocked to true no element has an animation class or animation
+  style, there is no Swing ghost, the still Swing is in the DOM at 1440x900, and the Moon,
+  the trees (as above for each size) and the Graveyard silhouette are still in the DOM. The
+  73 px header and 140 px bottom clearance, the trunk base looking rooted on the hills and
+  the nothing-cropped fit at 1280x720 are checked by eye. Visual look (colours, shapes,
+  contrast) is checked by eye, not by automated tests, because it is UI rendering.
+- **Component (Vitest + RTL), `SpookyDecor`** (Requirement 16): at 1024 px there are 3–5
+  candles in total; at 360 px there are exactly 3 candles (2 in the left group, 1 in the
+  right group) and one pumpkin per group; the middle of the strip is empty; the two groups
+  do not overlap and have no clipping style; the strip is still after the footer.
+- **Stylesheet (Vitest), `src/styles/index.css`** (Requirement 18): see the Ghost pointer
+  section above.
 
 ## Optional (not in the MVP)
 

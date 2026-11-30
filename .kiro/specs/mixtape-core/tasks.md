@@ -307,6 +307,7 @@ tokens), and loads no image files (16.22, 16.23).
     `nightSkyMotion` returns `{haloPeriodSec, lightFlickerHz, fogDrift, batFlight, wingFlap}`:
     all 0 with reduced motion, otherwise `haloPeriodSec >= 4` and `lightFlickerHz <= 8`.
   - _Requirements: 17.6, 17.7, 17.9, 17.10, 17.12, 17.13, 17.17_
+  - Note: task 21.2 removes the bats and replaces 17.9–17.13 (now "Removed").
 - [x] 20.1a Property test for `nightSky.ts`
   - fast-check test: **Property: bat count and bounds follow viewport width and seed.** For any
     viewport width, `batsFor` returns 4–6 bats at 640 px or more and 2–3 below, and the count
@@ -337,6 +338,85 @@ tokens), and loads no image files (16.22, 16.23).
     no element has an animation class or style, and the Moon and Graveyard silhouette are
     still in the DOM.
   - _Requirements: 17.1–17.21_
+  - Note: task 21.2 removes the bats and replaces 17.9–17.13 (now "Removed").
+
+- [x] 21. UI decoration polish (Requirements 16, 17 and 18)
+  - Task 21 is numbered after task 20 only because tasks 18 to 20 already existed. Do it
+    after task 20 and before task 18. It is frontend only and loads no image files. Every
+    subtask must leave `npm test`, `tsc -b` and `npm run build` passing.
+- [x] 21.1 `SpookyDecor` corner groups
+  - Rework `frontend/src/components/SpookyDecor/index.tsx` into a bottom-left group and a
+    bottom-right group with an empty middle (a flex row with `justify-content:
+    space-between`). From 640 px up: 3–5 candles in total and 2–3 jack-o'-lanterns, split
+    between the groups, with webs and the spider. Below 640 px: exactly 3 candles (2 on the
+    left, 1 on the right) and 1 pumpkin on each side, scaled to fit with no overlap and no
+    cut-off at 360 px. Keep the spider crawl, the flame flicker (at most 8 Hz), the normal
+    flow after the footer, the shorter strip below 640 px, `aria-hidden="true"`,
+    `pointer-events: none`, no text and the reduced-motion rest frame.
+  - Tests (Vitest + RTL, mocked `matchMedia`): 3–5 candles in total at 1024 px; exactly 3
+    candles (2 left, 1 right) and one pumpkin per side at 360 px; the middle of the strip
+    holds no decoration; the groups do not overlap and have no clipping style at 360 px;
+    the strip still sits after the footer; with reduced motion on, no flicker or crawl
+    animation is set.
+  - _Requirements: 16.1, 16.5, 16.25_
+- [x] 21.2 Remove the bats, and add the swing and tree logic to `domain/nightSky.ts`
+  - Remove `batCountRange`, `batsFor` and the `Bat` type from
+    `frontend/src/domain/nightSky.ts`, the Bats layer and `batsFor` use from `NightSky`, and
+    the bat tests (the property test in task 20.1a and the bat checks in task 20.2's tests).
+  - Add the swing and tree constants and functions listed in design.md: `swingCssDurationSec`,
+    `swingEnabled(width, height)`, `swingGhostEnabled(width, height, reducedMotion)`,
+    `swingGhostOpacity(tSec, width, height, reducedMotion)` and `treeVariant(width, height)`.
+    Extend `nightSkyMotion` with `swingPeriodSec` and `swingAngleDeg` and drop `batFlight`
+    and `wingFlap`. Keep its existing halo, light and fog behaviour (`haloPeriodSec >= 4`,
+    `lightFlickerHz <= 8`, all 0 with reduced motion).
+  - fast-check property tests: **Property: the swing, ghost and trees follow the viewport
+    and motion setting.** For any width, height and reduced-motion setting: `swingEnabled` is
+    true exactly when the width is at least 1280 and the box height is above 0;
+    `swingGhostEnabled` is true exactly when that holds and motion is allowed;
+    `swingGhostOpacity` is within 0 to 0.45 for any time and is 0 whenever the ghost is not
+    enabled; `swingCssDurationSec() * 2` equals the swing period; `treeVariant` is `"none"`
+    for a width of 1280 or more with no box height, `"outlined"` for 1280 or more with a box,
+    `"plain"` from 640 to 1279 and `"small-left"` below 640; `nightSkyMotion(true)` is 0 for
+    every setting and `nightSkyMotion(false)` has `haloPeriodSec >= 4`, `lightFlickerHz <=
+    8`, a swing period of 4 and a swing angle of 8.
+  - _Requirements: 17.6, 17.7, 17.8, 17.17, 17.22, 17.23, 17.24, 17.26, 17.27_
+- [x] 21.3 `NightSky` trees, Swing and Swing ghost (depends on 21.2)
+  - In `frontend/src/components/NightSky/index.tsx`, draw the trees as described in
+    design.md. From 1280 px up, with a positive box height: the Left tree, the Swing and the
+    Swing ghost in ONE inline SVG (no seam) in the left Side gutter box (top 73 px to bottom
+    140 px, `xMinYMax meet`), the Right tree in its own SVG (`xMaxYMax meet`), both plum-950
+    with a thin `condition-haunted` outline (opacity at most 0.5, no glow), outside the
+    dimmed graveyard group. The Swing and ghost sit in their own animated `<g>` with CSS
+    `transform` and `opacity` animations only (swing `animation-duration` from
+    `swingCssDurationSec()` with `alternate`; ghost on its own 10 s cycle). Below 1280 px,
+    draw no Swing or ghost and no outline, with the trees inside the dimmed graveyard layer
+    at its existing opacity; below 640 px draw only the smaller, uncropped Left tree and no
+    Right tree. With reduced motion on, draw the Swing still and no ghost.
+  - Keep `aria-hidden="true"`, no text, no pointer events, the fixed backdrop (17.14) and
+    unchanged text contrast.
+  - Tests (Vitest + RTL, mocked `matchMedia`, viewport size and `useReducedMotion`): at
+    1440x900 the Left tree SVG contains the Swing group and the ghost, the Right tree is a
+    separate SVG, and neither is inside the dimmed group; the Swing's `animation-duration`
+    is `2s` with `alternate` and the ghost keeps a `10s` cycle; at 1440x200 neither tree nor
+    Swing is drawn; at 1024x768 both trees are in the dimmed layer, with no outline, Swing
+    or ghost; at 480 px only the small Left tree is drawn; with reduced motion on there is
+    no ghost and no animation class or style, and the still Swing is in the DOM at 1440 px.
+  - _Requirements: 17.3, 17.14, 17.15, 17.16, 17.17, 17.18, 17.19, 17.20, 17.22, 17.23, 17.24, 17.25, 17.26, 17.27_
+- [x] 21.4 Ghost pointer in `src/styles/index.css`
+  - Add the cursor rules from design.md to `frontend/src/styles/index.css`, not to any
+    component: the default 28x28 ghost on `html` and the 32x32 ghost on enabled clickable
+    controls (including `.cursor-pointer`), inside `@media (hover: hover) and (pointer:
+    fine)`, with data-URIs that start with `data:image/svg+xml;charset=utf-8,` and use
+    `%F0%9F%91%BB`. Keep the text cursor on text fields and editable areas (even with a
+    `tabindex`), keep the cursor of disabled controls, and end every value with `auto` or
+    `pointer`. No image file, package or JavaScript mouse tracking, and no change to hover or
+    focus styles.
+  - Tests (Vitest stylesheet test reading `index.css` as text): both URIs start with the
+    required prefix and contain `%F0%9F%91%BB`; the sizes are 28 and 32; the hotspots are
+    `14 2` and `16 2`; the fallbacks are `auto` and `pointer`; the rules sit inside the
+    media query; the clickable rule excludes `textarea` and `[contenteditable]`; the
+    disabled rule exists; no `url(` points at a file.
+  - _Requirements: 18.1, 18.2, 18.3, 18.4, 18.5, 18.6, 18.7, 18.8_
 
 - [ ] 18. Deploy and polish
   - Deploy backend (Render) with `ALLOW_TIME_WARP=true`, and frontend (Vercel). Set env vars.

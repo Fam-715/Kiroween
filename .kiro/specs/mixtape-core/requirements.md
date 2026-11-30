@@ -46,9 +46,10 @@ trading are Optional.
 - **Pending event**: a session event or recall that the frontend has not yet had confirmed
   by the API.
 - **Decor strip**: the decorative band along the bottom of every page, drawn with candles,
-  jack-o'-lanterns and a corner spider web with a spider.
+  jack-o'-lanterns and a corner spider web with a spider, grouped into a bottom-left group
+  and a bottom-right group with an empty middle.
 - **Tape ghost**: a small translucent ghost figure drawn behind a Haunted tape. It is
-  separate from a Ghost tape (see Ghost).
+  separate from a Ghost tape (see Ghost) and from the Swing ghost.
 - **Reaper silhouette**: a Grim Reaper silhouette drawn behind a Dead tape.
 - **Shelf plank**: one wooden shelf board of the bookshelf, holding up to a fixed number of
   tape spines.
@@ -56,15 +57,35 @@ trading are Optional.
   title, length and condition.
 - **Design-system colours**: the colour tokens defined in `tailwind.config.ts`.
 - **Night sky backdrop**: the full-page decorative scene drawn behind all content on every
-  page, made of the Moon, the Graveyard silhouette, Grave lights, the Fog layer and Bats.
+  page, made of the Moon, the Graveyard silhouette, Grave lights, the Fog layer, the Swing
+  and the Swing ghost.
 - **Moon**: the large full moon of the Night sky backdrop, with a soft halo.
 - **Graveyard silhouette**: the dark shapes along the bottom of the Night sky backdrop:
-  rolling hills, crooked R.I.P. headstones, a leaning cross, an iron gate and a twisted dead
-  tree.
+  rolling hills, crooked R.I.P. headstones, a leaning cross, an iron gate and two twisted
+  dead trees (the Left tree and the Right tree).
+- **Side gutter**: the empty space on the left or right of the main content column, which
+  is at most `max-w-5xl` (1024 px) wide. At 1280 px and wider each Side gutter is
+  (viewport width − 1024 px) ÷ 2 wide, which is 128 px at exactly 1280 px.
+- **Tree box**: at 1280 px and wider, the area of a Side gutter from 73 px below the top of
+  the viewport (below the header) to 140 px above the bottom of the viewport. Its height is
+  the viewport height minus 213 px.
+- **Left tree**: the large twisted dead tree on the left of the Graveyard silhouette. At
+  1280 px and wider it is drawn, together with the Swing and the Swing ghost, in one inline
+  SVG in the left Tree box, anchored to the left edge of the viewport. Below 1280 px it is
+  part of the dimmed graveyard layer. The Swing hangs from one of its branches.
+- **Right tree**: the existing twisted dead tree on the right of the Graveyard silhouette.
+  At 1280 px and wider it is drawn in its own inline SVG in the right Tree box, anchored to
+  the right edge of the viewport. Below 1280 px it is part of the dimmed graveyard layer,
+  and below 640 px it is not drawn.
 - **Grave light**: a small flickering candle or lantern light placed between the graves.
 - **Fog layer**: a thin band of fog drifting across the Graveyard silhouette.
-- **Bat**: a bat silhouette with flapping wings that flies across the sky of the Night sky
-  backdrop.
+- **Swing**: an empty swing hanging by two ropes from a branch of the Left tree, drawn in
+  the Night sky backdrop only at a viewport width of 1280 px or more.
+- **Swing ghost**: a faint ghost figure that appears on the Swing seat for a few seconds in
+  each cycle, only at a viewport width of 1280 px or more and only when motion is allowed.
+  It is decorative only, says nothing about any tape's condition, and is separate from the
+  Tape ghost (Requirement 16.7–16.9).
+- **Ghost pointer**: the 👻 emoji used as the mouse cursor (Requirement 18).
 
 ## Requirements
 
@@ -551,9 +572,10 @@ spooky design shows how well I remember and makes studying more fun.
 
 #### Acceptance Criteria
 
-1. THE Decor strip SHALL appear along the bottom of every page and SHALL contain candles
-   with flickering flames, carved pumpkins (jack-o'-lanterns) and a corner spider web with a
-   small spider.
+1. THE Decor strip SHALL appear along the bottom of every page and SHALL contain 3 to 5
+   candles in total with flickering flames, carved pumpkins (jack-o'-lanterns), webs and a
+   small spider. THE Decor strip SHALL group the candles, pumpkins and webs into a
+   bottom-left group and a bottom-right group, and SHALL leave the middle of the strip empty.
 2. WHEN a random interval of 8 to 20 seconds has passed, THE Decor strip SHALL animate the
    spider crawling along the web.
 3. THE Decor strip SHALL be decorative only: it SHALL have `aria-hidden="true"` and
@@ -561,7 +583,9 @@ spooky design shows how well I remember and makes studying more fun.
 4. THE Decor strip SHALL sit in normal page flow at the end of the page, after the footer,
    and SHALL cover no button or text (it is not fixed and needs no bottom padding).
 5. WHILE the viewport width is below 640 px, THE Decor strip SHALL be shorter than on wider
-   viewports, and it SHALL still sit in normal flow after the footer without covering content.
+   viewports, SHALL show exactly 3 candles (2 in the bottom-left group and 1 in the
+   bottom-right group) and 1 pumpkin in each group, scaled to fit at 360 px, and it SHALL
+   still sit in normal flow after the footer without covering content.
 6. THE candle flame flicker SHALL have a frequency of at most 8 Hz.
 7. WHILE a tape is Haunted, THE system SHALL show a Tape ghost drifting slowly behind that
    tape.
@@ -599,6 +623,8 @@ spooky design shows how well I remember and makes studying more fun.
     ghost, Reaper silhouette or Shelf planks.
 24. THE system SHALL show the condition of every tape as text, so that no tape condition is
     shown only by a Tape ghost, a Reaper silhouette or colour.
+25. THE two Decor strip groups SHALL NOT overlap each other and SHALL NOT be cut off at any
+    viewport width of 360 px or more.
 
 _Property (PBT): the figure shown behind a tape is a pure function of its condition: Tape
 ghost for Haunted, Reaper silhouette for Dead, none for Mint, Worn and Warped, and the same
@@ -611,8 +637,8 @@ is 0. Flame flicker frequency is never above 8 Hz._
 ### Requirement 17: Haunted night sky backdrop
 
 **User Story:** As a student, I want every page to sit under a haunted night sky with a
-full moon, a graveyard and flying bats, so that the whole app feels like a spooky dorm
-night without making anything harder to read.
+full moon, a graveyard with two dead trees and a swing, so that the whole app feels like a
+spooky dorm night without making anything harder to read.
 
 #### Acceptance Criteria
 
@@ -621,21 +647,33 @@ night without making anything harder to read.
 2. THE Night sky backdrop SHALL show the Moon as a large full moon in yellow-orange with a
    soft halo.
 3. THE Night sky backdrop SHALL show the Graveyard silhouette along the bottom of the page,
-   containing rolling hills, crooked R.I.P. headstones, a leaning cross, an iron gate and a
-   twisted dead tree.
+   containing rolling hills, crooked R.I.P. headstones, a leaning cross, an iron gate and
+   two twisted dead trees: a large Left tree on the left and the existing Right tree on the
+   right. Each tree SHALL be drawn in the plum-950 Design-system colour and SHALL stay
+   behind all content.
+   - WHILE the viewport width is 1280 px or more, each tree SHALL be drawn in an inline SVG
+     in its Tree box (the Left tree together with the Swing and the Swing ghost in ONE SVG,
+     the Right tree in its own SVG), anchored to its edge of the viewport and outside the
+     dimmed graveyard group, so that BOTH trees are clearly visible against the hills. Each
+     trunk SHALL end at the bottom of its Tree box and its base SHALL look rooted on the
+     hills. IF the window is too short for a Tree box with a positive height, THEN neither
+     tree SHALL be drawn.
+   - WHILE the viewport width is 640 px to 1279 px, both trees SHALL be plain plum
+     silhouettes with no outline, drawn inside the dimmed graveyard layer at its existing
+     opacity, so that text contrast stays as it is today ("clearly visible" does not apply).
+   - WHILE the viewport width is below 640 px, THE Night sky backdrop SHALL draw only a
+     smaller Left tree, not cropped by the edge of the viewport, inside the dimmed
+     graveyard layer at its existing opacity, and SHALL NOT draw the Right tree.
 4. THE Night sky backdrop SHALL show several Grave lights between the graves.
 5. THE Night sky backdrop SHALL show a Fog layer across the Graveyard silhouette.
 6. THE Moon halo SHALL pulse with a period of at least 4 seconds.
 7. THE Grave lights SHALL flicker at a frequency of at most 8 Hz.
 8. THE Fog layer SHALL drift slowly across the Graveyard silhouette.
-9. WHILE the viewport width is 640 px or more, THE Night sky backdrop SHALL show 4 to 6
-   Bats.
-10. WHILE the viewport width is below 640 px, THE Night sky backdrop SHALL show 2 to 3 Bats.
-11. THE Night sky backdrop SHALL animate each Bat flapping its wings while the Bat flies
-    across the sky.
-12. THE Night sky backdrop SHALL give each Bat its own flight path, speed and size.
-13. WHEN a Bat starts a flight, THE Night sky backdrop SHALL choose the start time at
-    random, so that the sky does not repeat the same pattern.
+9. Removed.
+10. Removed.
+11. Removed.
+12. Removed.
+13. Removed.
 14. THE Night sky backdrop SHALL be fixed in position, SHALL use a z-index below all page
     content, and SHALL have `aria-hidden="true"` and `pointer-events: none`.
 15. THE Night sky backdrop SHALL contain no text.
@@ -643,22 +681,101 @@ night without making anything harder to read.
     button and condition label on every page is the same as it was before the backdrop was
     added.
 17. WHERE the user has `prefers-reduced-motion` enabled, THE Night sky backdrop SHALL draw
-    the Moon and the Graveyard silhouette without any Bat flight, wing flapping, Grave
-    light flicker, Fog layer drift or Moon halo pulse.
+    the Moon and the Graveyard silhouette without any Grave light flicker, Fog layer drift
+    or Moon halo pulse, and, while the viewport width is 1280 px or more, with the Swing
+    still and no Swing ghost (Requirements 17.23–17.26). Below 1280 px there is no Swing
+    and no Swing ghost whatever the setting. Exception: while the viewport width is 1280 px
+    or more and the Tree box has no positive height, the trees and the Swing are not drawn,
+    and the Moon and the rest of the Graveyard silhouette are still drawn.
 18. THE Night sky backdrop SHALL be drawn with original inline SVG or CSS that uses only
     Design-system colours: condition-worn yellow and label-orange for the Moon and the
-    Grave lights, and plum shades for the sky and the silhouettes.
+    Grave lights, and plum shades for the sky and the silhouettes. Narrow exception: WHILE
+    the viewport width is 1280 px or more, each tree SHALL have a thin condition-haunted
+    outline at an opacity of at most 0.5, with no glow, blur or shadow. The outline is
+    decorative only and does not show any tape's condition. Below 1280 px there is no
+    outline.
 19. THE system SHALL NOT load any image file or external asset to draw the Night sky
     backdrop.
 20. THE Night sky backdrop SHALL animate only the CSS `transform` and `opacity`
     properties.
 21. THE Night sky backdrop SHALL keep the Decor strip (Requirement 16) at the bottom of
     the page, in normal page flow after the footer.
+22. WHILE the viewport width is 1280 px or more AND the Tree box has a positive height,
+    each tree, all of its branches, its outline, and (for the Left tree) the Swing's full
+    movement including the Swing ghost SHALL lie inside its Tree box, in the empty Side
+    gutter outside the main content column (`max-w-5xl`). Each tree SHALL be drawn with a
+    tall, narrow viewBox and scaled to fit its Tree box, anchored to the left edge (Left
+    tree) or the right edge (Right tree) and to the bottom of the box, so that nothing is
+    cropped (each gutter is 128 px wide at exactly 1280 px). The Swing seat and the Swing
+    ghost SHALL stay above the base of the Left tree's trunk. No tree part, Swing or Swing
+    ghost SHALL overlap any text or control. IF the window is too short for a Tree box with
+    a positive height, THEN THE Night sky backdrop SHALL draw neither tree and no Swing.
+23. WHILE the viewport width is 1280 px or more AND the Tree box has a positive height, THE
+    Night sky backdrop SHALL show the Swing hanging from a branch of the Left tree, in the
+    same inline SVG as the Left tree with no seam, with its seat empty. THE Swing SHALL
+    rotate smoothly around the point where its ropes meet the branch, about 8 degrees to
+    each side, and one full back-and-forth SHALL take 4 seconds. WHILE the viewport width is
+    below 1280 px, THE Night sky backdrop SHALL NOT show the Swing.
+24. IN each 10 second cycle, THE Swing seat SHALL start empty, THEN the Swing ghost SHALL
+    fade in over 1 second, stay for about 2 seconds, and fade out over 1 second. THE Swing
+    ghost SHALL move with the Swing, SHALL have an opacity of at most 0.45, and SHALL NOT
+    flash. THE Swing ghost SHALL be shown only while the viewport width is 1280 px or more
+    and the Swing is shown, and SHALL NOT be drawn behind any text or control. THE Swing
+    ghost is an approved exception to the product rule that the horror always reflects app
+    state: it is decorative only and does not show any tape's condition.
+25. THE Swing and the Swing ghost SHALL be original inline SVG that uses only Design-system
+    colours, SHALL have `aria-hidden="true"`, SHALL contain no text, SHALL have no pointer
+    events, SHALL sit in their own animated group, and SHALL NOT be inside the dimmed
+    Graveyard silhouette group, so that the Swing ghost can be seen. THE Swing ghost SHALL
+    NOT show or imply the condition of any tape.
+26. WHERE the user has `prefers-reduced-motion` enabled AND the viewport width is 1280 px or
+    more AND the Swing is shown, THE system SHALL draw the Swing still and SHALL NOT draw
+    the Swing ghost.
+27. THE Swing's full movement, including the Swing ghost, SHALL stay inside the Tree box:
+    at least 140 px above the bottom of the viewport and below the 73 px header, scaling
+    down on short windows to keep this. This keeps it clear of the footer and the Decor
+    strip (117 px tall together at 1280x720), even at the end of a long page. The Night sky
+    backdrop stays fixed (17.14).
 
-_Property (PBT): the number of Bats is a pure function of viewport width: 4 to 6 at 640 px
-or more and 2 to 3 below 640 px. For any random seed, every generated Bat has a path,
-speed, size and start time within the defined bounds, and two Bats in the same set never
-share the same path, speed and size. With reduced motion on, every animation setting for
-the Bats, wings, lights, fog and halo is 0, while the Moon and the Graveyard silhouette are
-still drawn. Light flicker frequency is never above 8 Hz, and the halo pulse period is
-never below 4 seconds._
+_Property (PBT): with reduced motion on, every animation setting for the lights, fog, halo
+and Swing is 0, while the Moon, the Graveyard silhouette and the trees are still drawn and,
+where the Swing is shown, the still Swing is drawn (exception: at 1280 px or more with a
+Tree box of no positive height, the trees and the Swing are not drawn, while the Moon and
+the rest of the Graveyard silhouette still are). Light flicker frequency is never above
+8 Hz, and the halo pulse period is never below 4 seconds. For any viewport width, any
+viewport height and any reduced-motion setting, the Swing is drawn only at 1280 px or more
+with a Tree box of positive height, the Swing ghost is enabled only when the Swing is drawn
+and motion is allowed, its opacity is always within 0 to 0.45, and all Swing motion is 0
+under reduced motion. The tree variant is a pure function of width and height: none at
+1280 px or more with no Tree box, outlined trees at 1280 px or more with a Tree box, plain
+silhouettes from 640 px to 1279 px, and only the smaller Left tree below 640 px._
+
+### Requirement 18: Ghost pointer
+
+**User Story:** As a student, I want the mouse pointer to be a little ghost, so that the app
+feels haunted down to the cursor while every control still looks and works as before.
+
+#### Acceptance Criteria
+
+1. THE Ghost pointer SHALL be the 👻 emoji from the system font, drawn inside an inline SVG
+   data-URI used as a CSS `cursor` value. The data-URI SHALL start with
+   `data:image/svg+xml;charset=utf-8,` and SHALL be percent-encoded, with the emoji written
+   as `%F0%9F%91%BB`. THE default Ghost pointer SHALL be 28 by 28 px, with the hotspot at
+   the visible top centre of the ghost.
+2. THE system SHALL NOT use any image file, package or JavaScript mouse tracking to draw the
+   Ghost pointer.
+3. WHILE the pointer is over an enabled button, link or other clickable control, including
+   any element that uses Tailwind's `cursor-pointer` class, THE system SHALL show a larger
+   Ghost pointer of 32 by 32 px, with the hotspot at the visible top centre of the ghost.
+4. WHILE the pointer is over a text field or any editable text area, including one that
+   also has a `tabindex`, THE system SHALL keep the text cursor.
+5. WHILE the pointer is over a disabled control, THE system SHALL keep that control's
+   current cursor.
+6. THE Ghost pointer SHALL always include a standard fallback cursor: `auto` for the default
+   pointer, and `pointer` for clickable controls.
+7. THE Ghost pointer SHALL NOT change touch devices.
+8. THE system SHALL keep all existing hover and focus styles, so that the cursor is never
+   the only sign that something is clickable.
+
+_Property (PBT): not applicable. This requirement is CSS only, with no domain function. It
+is checked by a stylesheet test (see the design) and by eye._

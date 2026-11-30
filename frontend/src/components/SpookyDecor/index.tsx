@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
+
+/** At this width and above the right group gets its second candle (4 candles, 2 pumpkins in total). */
+const WIDE_QUERY = "(min-width: 640px)";
 
 /**
  * Decorative spooky strip at the very bottom of the page, in normal flow after the footer (Requirement 16).
@@ -110,6 +114,7 @@ function Pumpkin({ animate }: { animate: boolean }) {
 export default function SpookyDecor() {
   const reduced = useReducedMotion();
   const animate = !reduced;
+  const wide = useMediaQuery(WIDE_QUERY);
   const [crawling, setCrawling] = useState(false);
 
   // Spider: wait a random 8-20 s, crawl for 3 s, then pick a new random wait.
@@ -134,14 +139,20 @@ export default function SpookyDecor() {
         className="relative flex w-full shrink-0 items-end justify-between overflow-hidden"
         style={{ height: "var(--decor-h)", pointerEvents: "none" }}
       >
-        <Web spider crawling={animate && crawling} />
-        <Candle animate={animate} delay={0} height={16} />
-        <Pumpkin animate={animate} />
-        <Candle animate={animate} delay={0.13} height={32} />
-        <Candle animate={animate} delay={0.27} height={24} />
-        <Pumpkin animate={animate} />
-        <Candle animate={animate} delay={0.07} height={20} />
-        <Web flip />
+        {/* Bottom-left group: web (with spider) on the outer edge. The middle of the strip stays empty. */}
+        <div data-testid="decor-left" className="flex h-full shrink-0 items-end gap-1">
+          <Web spider crawling={animate && crawling} />
+          <Candle animate={animate} delay={0} height={16} />
+          <Pumpkin animate={animate} />
+          <Candle animate={animate} delay={0.13} height={32} />
+        </div>
+        {/* Bottom-right group: web on the outer (right) edge. */}
+        <div data-testid="decor-right" className="flex h-full shrink-0 items-end gap-1">
+          {wide && <Candle animate={animate} delay={0.27} height={24} />}
+          <Pumpkin animate={animate} />
+          <Candle animate={animate} delay={0.07} height={20} />
+          <Web flip />
+        </div>
       </div>
     </>
   );

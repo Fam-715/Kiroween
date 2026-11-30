@@ -22,9 +22,10 @@ vi.mock("../src/api/tapes", async (importOriginal) => {
 
 const originalMatchMedia = window.matchMedia;
 
-function setReduced(matches: boolean) {
+/** Mocked matchMedia: `reduced` answers prefers-reduced-motion, `wide` answers (min-width: 640px). */
+function setReduced(reduced: boolean, wide = true) {
   window.matchMedia = ((query: string) => ({
-    matches,
+    matches: query.includes("prefers-reduced-motion") ? reduced : query.includes("min-width") ? wide : false,
     media: query,
     onchange: null,
     addEventListener: () => {},
@@ -83,5 +84,86 @@ describe("SpookyDecor (task 19.1)", () => {
     expect(container.querySelector(".decor-crawl")).toBeNull();
     // Same markup: flames and spider are still drawn at rest.
     expect(container.querySelectorAll("svg").length).toBeGreaterThanOrEqual(8);
+  });
+});
+
+const CANDLE = 'svg[viewBox="0 0 24 64"]';
+const PUMPKIN = 'svg[viewBox="0 0 62 48"]';
+const WEB = 'svg[viewBox="0 0 64 64"]';
+
+describe("SpookyDecor corner groups (task 21.1)", () => {
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia;
+  });
+
+  it("has 4 candles and 2 pumpkins in total at 1024 px (2 + 1 per side)", () => {
+    setReduced(false, true);
+    render(<SpookyDecor />);
+    const left = screen.getByTestId("decor-left");
+    const right = screen.getByTestId("decor-right");
+    expect(document.querySelectorAll(CANDLE)).toHaveLength(4);
+    expect(document.querySelectorAll(PUMPKIN)).toHaveLength(2);
+    expect(left.querySelectorAll(CANDLE)).toHaveLength(2);
+    expect(right.querySelectorAll(CANDLE)).toHaveLength(2);
+    expect(left.querySelectorAll(PUMPKIN)).toHaveLength(1);
+    expect(right.querySelectorAll(PUMPKIN)).toHaveLength(1);
+  });
+
+  it("has 3 candles (2 left, 1 right) and one pumpkin per side at 360 px", () => {
+    setReduced(false, false);
+    render(<SpookyDecor />);
+    const left = screen.getByTestId("decor-left");
+    const right = screen.getByTestId("decor-right");
+    expect(left.querySelectorAll(CANDLE)).toHaveLength(2);
+    expect(right.querySelectorAll(CANDLE)).toHaveLength(1);
+    expect(left.querySelectorAll(PUMPKIN)).toHaveLength(1);
+    expect(right.querySelectorAll(PUMPKIN)).toHaveLength(1);
+  });
+
+  it("puts a web on each outer edge, the spider on the left web only, and nothing in the middle", () => {
+    setReduced(false, true);
+    render(<SpookyDecor />);
+    const strip = screen.getByTestId("spooky-decor");
+    const left = screen.getByTestId("decor-left");
+    const right = screen.getByTestId("decor-right");
+    // The strip holds exactly the two groups, so the middle is empty.
+    expect(Array.from(strip.children)).toEqual([left, right]);
+    expect(strip.className).toContain("justify-between");
+    expect(left.firstElementChild!.matches(WEB)).toBe(true);
+    expect(right.lastElementChild!.matches(WEB)).toBe(true);
+    expect(left.firstElementChild!.querySelector("circle.fill-plastic-300")).not.toBeNull();
+    expect(right.querySelector("circle.fill-plastic-300")).toBeNull();
+  });
+
+  it("keeps the groups apart and unclipped at 360 px", () => {
+    setReduced(false, false);
+    render(<SpookyDecor />);
+    const left = screen.getByTestId("decor-left");
+    const right = screen.getByTestId("decor-right");
+    expect(left.contains(right)).toBe(false);
+    expect(right.contains(left)).toBe(false);
+    for (const group of [left, right]) {
+      expect(group.className).not.toMatch(/overflow|clip/);
+      expect(group.style.overflow).toBe("");
+      expect(group.style.clipPath).toBe("");
+      expect(group.className).toContain("shrink-0");
+    }
+  });
+
+  it("still sits in normal flow after the footer", () => {
+    setReduced(false, false);
+    render(<App />);
+    const strip = screen.getByTestId("spooky-decor");
+    const footer = document.querySelector("footer")!;
+    expect(footer.compareDocumentPosition(strip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(strip.className).not.toMatch(/fixed|absolute/);
+  });
+
+  it("sets no flicker or crawl animation under reduced motion", () => {
+    setReduced(true, true);
+    const { container } = render(<SpookyDecor />);
+    expect(container.querySelector(".decor-flicker")).toBeNull();
+    expect(container.querySelector(".decor-crawl")).toBeNull();
+    expect(container.querySelector("[style*='animation']")).toBeNull();
   });
 });

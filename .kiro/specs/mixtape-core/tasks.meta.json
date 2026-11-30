@@ -562,6 +562,86 @@
         "chatSessionId": "sess_c46449a4-f5b0-41f2-8db0-7595916d0f51",
         "timestamp": 1795928354029
       }
+    ],
+    "21.1 `SpookyDecor` corner groups": [
+      {
+        "executionId": "c55dfe0c-b5ad-4e8f-863e-1cfa0223d441",
+        "chatSessionId": "sess_742ba447-f6d6-4927-bc6a-9f48e17c1779",
+        "timestamp": 1795947555316
+      },
+      {
+        "executionId": "3a87af7c-5409-47ea-a286-a9416d44868c",
+        "chatSessionId": "sess_742ba447-f6d6-4927-bc6a-9f48e17c1779",
+        "timestamp": 1795947772075
+      },
+      {
+        "executionId": "829621e4-d918-43ef-8f09-d9ac6e241470",
+        "chatSessionId": "sess_742ba447-f6d6-4927-bc6a-9f48e17c1779",
+        "timestamp": 1795948698249
+      }
+    ],
+    "21.2 Remove the bats, and add the swing and tree logic to `domain/nightSky.ts`": [
+      {
+        "executionId": "152a4a71-4e0e-4caf-a0f9-1a5b7ef5b572",
+        "chatSessionId": "sess_20ff3995-e044-4e80-9eaa-c0679bea9271",
+        "timestamp": 1795948881744
+      },
+      {
+        "executionId": "152a4a71-4e0e-4caf-a0f9-1a5b7ef5b572",
+        "chatSessionId": "sess_20ff3995-e044-4e80-9eaa-c0679bea9271",
+        "timestamp": 1795958188416
+      },
+      {
+        "executionId": "952e0506-a5a1-4779-9669-c2d89bd4af4b",
+        "chatSessionId": "sess_fecb3383-59dc-4ef5-bd9f-4f006739b332",
+        "timestamp": 1795958316197
+      },
+      {
+        "executionId": "be5492af-d03d-4d52-9bc6-d70741e2d75a",
+        "chatSessionId": "sess_20ff3995-e044-4e80-9eaa-c0679bea9271",
+        "timestamp": 1795960091984
+      }
+    ],
+    "21.3 `NightSky` trees, Swing and Swing ghost (depends on 21.2)": [
+      {
+        "executionId": "a309e1b2-0359-4eda-84dd-f92c82961663",
+        "chatSessionId": "sess_5dab2430-711a-43bc-820c-2919d47552fd",
+        "timestamp": 1795960674084
+      },
+      {
+        "executionId": "a309e1b2-0359-4eda-84dd-f92c82961663",
+        "chatSessionId": "sess_5dab2430-711a-43bc-820c-2919d47552fd",
+        "timestamp": 1795963759855
+      },
+      {
+        "executionId": "a5cbe258-0634-463c-acba-e8d41686ae0c",
+        "chatSessionId": "sess_5dab2430-711a-43bc-820c-2919d47552fd",
+        "timestamp": 1795964121221
+      },
+      {
+        "executionId": "a5cbe258-0634-463c-acba-e8d41686ae0c",
+        "chatSessionId": "sess_5dab2430-711a-43bc-820c-2919d47552fd",
+        "timestamp": 1795967085128
+      }
+    ],
+    "21.4 Ghost pointer in `src/styles/index.css`": [
+      {
+        "executionId": "099348f1-06c6-4b42-80e2-06979edcf467",
+        "chatSessionId": "sess_93b3d547-da94-49d1-9b75-b5d8efee99eb",
+        "timestamp": 1795967971162
+      },
+      {
+        "executionId": "350ee144-1932-4590-bcf4-a4dc76b3326a",
+        "chatSessionId": "sess_93b3d547-da94-49d1-9b75-b5d8efee99eb",
+        "timestamp": 1795970607435
+      }
+    ],
+    "21. UI decoration polish (Requirements 16, 17 and 18)": [
+      {
+        "executionId": "350ee144-1932-4590-bcf4-a4dc76b3326a",
+        "chatSessionId": "sess_93b3d547-da94-49d1-9b75-b5d8efee99eb",
+        "timestamp": 1795970608848
+      }
     ]
   }
 }
