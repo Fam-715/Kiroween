@@ -98,7 +98,7 @@ We built the whole app in **Kiro**, using spec-driven development from the first
    and three tasks. While writing it, Kiro noticed it contradicted an older requirement (the
    player's "shadow figures") and we settled that in the spec before any code was written.
    The night sky (Requirement 17) and the ghost pointer (Requirement 18) went through the
-   spec the same way. When we swapped the flying creatures for a haunted swing, we changed
+   spec the same way. When we swapped the flying bats for a haunted swing, we changed
    the requirement first, then Kiro changed the code and property tests to match.
 7. **A custom agent and MCP.** A read-only `pbt-reviewer` agent compares the code with the
    spec's properties and lists missing property tests. The fetch MCP server let Kiro check
