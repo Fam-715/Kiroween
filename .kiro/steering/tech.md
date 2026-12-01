@@ -41,7 +41,7 @@ inclusion: always
   through colour and text.
 - All interactive controls are keyboard reachable with visible focus and `aria-label`s.
   Space = play/pause, Arrow keys = REW/FF, R = REC.
-- Audio never autoplays; it starts only after the user presses PLAY. The microphone is used
+- Audio never autoplays; it starts only after the user presses PLAY or turns on Music. The microphone is used
   only after the user presses REC. Recordings play only after the user presses play on them.
 - Config via environment variables only (`.env`, never committed). Provide `.env.example`.
 - Edit files with Kiro's file editing tools, not PowerShell or shell scripts. Shell commands

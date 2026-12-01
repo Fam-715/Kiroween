@@ -11,7 +11,7 @@ and haunts the shelf until it is reviewed.
 
 This spec covers the MVP: recording a tape, the focus player, break discipline, REC recall
 with scoring, memory decay and restoring, decayed playback, the haunted shelf with liner
-notes, procedural focus audio, and demo helpers (demo mode, time warp and a sample tape). No
+notes, procedural focus audio, opt-in background music (off by default, required to build), and demo helpers (demo mode, time warp and a sample tape). No
 accounts are used; data is scoped by an anonymous listener ID. The Mixtape DJ planner, AI
 feedback on recalls, the full offline queue, ghost whispers, the strength sparkline and tape
 trading are Optional.
@@ -86,6 +86,23 @@ trading are Optional.
   It is decorative only, says nothing about any tape's condition, and is separate from the
   Tape ghost (Requirement 16.7–16.9).
 - **Ghost pointer**: the 👻 emoji used as the mouse cursor (Requirement 18).
+- **Music**: the opt-in background music of Requirement 19 (off by default, required to build). It is separate from focus
+  audio (Requirement 10).
+- **Music engine**: the single app-wide object, above the routes, that owns the Music
+  AudioContext, generates the Music loop and sets its gain.
+- **Music hold**: a request, made by CassettePlayer, RecallPanel or JCard, that keeps the
+  Music silent until it is released. Holds are independent of each other. Each REC attempt
+  and each JCard play attempt has its own hold.
+- **Music target gain**: 0 while Music is off or any Music hold is active, and 0.2
+  otherwise.
+- **Night sky cycle**: the shared 40 s animation cycle of the Lamp light and the Lightning
+  bolts (17.32).
+- **Lamp post**: the street lamp post drawn in the Right tree's SVG (17.29).
+- **Lamp light**: the light of the Lamp post, with its static halo (17.30, 17.31).
+- **Lightning bolt**: a jagged decorative bolt in a Side gutter, drawn behind the trees
+  (17.37 onwards).
+- **swingEnabled**: the pure function `swingEnabled(width, height)` that is true when the
+  viewport width is 1280 px or more and the Tree box has a positive height (17.22, 17.23).
 
 ## Requirements
 
@@ -684,7 +701,8 @@ spooky dorm night without making anything harder to read.
     the Moon and the Graveyard silhouette without any Grave light flicker, Fog layer drift
     or Moon halo pulse, and, while the viewport width is 1280 px or more, with the Swing
     still and no Swing ghost (Requirements 17.23–17.26). Below 1280 px there is no Swing
-    and no Swing ghost whatever the setting. Exception: while the viewport width is 1280 px
+    and no Swing ghost whatever the setting. Lamp light and Lightning bolt behaviour under
+    reduced motion is set by 17.42. Exception: while the viewport width is 1280 px
     or more and the Tree box has no positive height, the trees and the Swing are not drawn,
     and the Moon and the rest of the Graveyard silhouette are still drawn.
 18. THE Night sky backdrop SHALL be drawn with original inline SVG or CSS that uses only
@@ -693,7 +711,14 @@ spooky dorm night without making anything harder to read.
     the viewport width is 1280 px or more, each tree SHALL have a thin condition-haunted
     outline at an opacity of at most 0.5, with no glow, blur or shadow. The outline is
     decorative only and does not show any tape's condition. Below 1280 px there is no
-    outline.
+    outline. The same outline rule (condition-haunted, opacity at most 0.5, no glow, blur
+    or shadow, only while the viewport width is 1280 px or more) also applies to the Lamp
+    post (17.28 onwards). "No glow" applies to the tree and Lamp post outlines. A second
+    narrow exception: WHILE the viewport width is 1280 px or more, each Lightning bolt
+    (17.37 onwards) SHALL be drawn in plastic-100. The Lamp light uses condition-worn
+    (17.28 onwards). The Lamp halo is allowed as a flat, semi-transparent condition-worn
+    shape with no filter, blur, shadow or gradient. The halo MAY dim together with the Lamp
+    light using opacity only, and its size SHALL NOT animate.
 19. THE system SHALL NOT load any image file or external asset to draw the Night sky
     backdrop.
 20. THE Night sky backdrop SHALL animate only the CSS `transform` and `opacity`
@@ -736,6 +761,73 @@ spooky dorm night without making anything harder to read.
     down on short windows to keep this. This keeps it clear of the footer and the Decor
     strip (117 px tall together at 1280x720), even at the end of a long page. The Night sky
     backdrop stays fixed (17.14).
+28. WHILE `swingEnabled(width, height)` is true (viewport width 1280 px or more and a Tree
+    box of positive height), THE Night sky backdrop SHALL show the Lamp post in the right
+    Tree box. WHILE `swingEnabled(width, height)` is false, THE Night sky backdrop SHALL NOT
+    draw the Lamp post, the Lamp light or any Lightning bolt.
+29. THE Lamp post SHALL be a plum-950 post drawn inside the Right tree's inline SVG, under
+    the large branch, clear of the trunk and of every branch, with its base at the bottom
+    of that SVG's viewBox. THE Lamp post SHALL have a thin condition-haunted outline at an
+    opacity of at most 0.5 (17.18).
+30. THE Lamp light SHALL be drawn in condition-worn, with a halo that is a flat,
+    semi-transparent SVG shape whose size never animates (its opacity MAY dim with the Lamp
+    light, 17.31) and that uses no filter, blur, shadow or gradient. THE halo SHALL be at
+    most 80 CSS px across at every supported window size. Its diameter in viewBox units
+    SHALL come from a pure function, `min(16, 80 / (treeBoxHeight(height) / 520))`, used
+    only when the Lamp is drawn. The tree SVG's height-based scale (Tree box height ÷ 520) is
+    the largest scale the SVG can have, so the halo cannot exceed 80 CSS px. THE tree SVG
+    SHALL NOT be resized or clamped for this purpose (17.22 is unchanged).
+31. THE Lamp light SHALL be steadily on at full brightness, except from 18 s to 20 s of each
+    Night sky cycle. During those 2 s THE Lamp light SHALL dim smoothly to 25% brightness
+    and back exactly 6 times (3 times per second), then SHALL stay steadily on. THE Lamp
+    light SHALL NOT turn fully off at any time. A lamp flash starts when the Lamp light
+    begins to dim and ends when it is fully bright again.
+32. THE Night sky backdrop SHALL run the Lamp light and Lightning bolts on one shared
+    Night sky cycle of 40 s, and the Lamp light and Lightning bolt animations SHALL start
+    together when the backdrop mounts. THE timing of the Moon halo, Fog layer, Grave
+    lights, Swing and Swing ghost SHALL NOT change.
+33. THE Lamp light and Lightning bolt animations SHALL use only CSS `opacity` and
+    `transform` animations and SHALL NOT use JavaScript timers.
+34. THE Lamp post, Lamp light and Lightning bolts SHALL lie fully inside the Tree boxes (in
+    the Side gutters, below the header and at least 140 px above the bottom of the
+    viewport) and SHALL NOT be drawn behind any text or control. THE contrast required by
+    17.16 SHALL stay unchanged.
+35. THE Lamp post, Lamp light and Lightning bolts SHALL be original inline SVG that uses
+    only Design-system colours, SHALL have `aria-hidden="true"`, SHALL contain no text and
+    SHALL have no pointer events. They are decorative only and do not show or imply the
+    condition of any tape. They are approved exceptions to the product rule that the horror
+    always reflects app state (same status as the Swing ghost in 17.24).
+36. THE constants of the Night sky cycle (cycle length, Lamp flicker window, dip count,
+    minimum brightness, strike times, rise and fade times, peak opacity) and the pure
+    functions for lamp brightness, lightning opacity, flash start times and the halo
+    diameter (17.30) SHALL live in `domain/nightSky.ts`, and THE CSS keyframes SHALL be
+    built from the same constants.
+37. (Lightning criteria 17.37 to 17.41: may be dropped as a group without affecting
+    Requirement 19 or the Lamp criteria 17.28 to 17.31.) WHILE `swingEnabled(width, height)`
+    is true AND motion is allowed, THE Night sky backdrop SHALL show one jagged Lightning
+    bolt in each Side gutter, drawn behind the trees, in plastic-100.
+38. THE left Lightning bolt SHALL strike at 12 s and THE right Lightning bolt SHALL strike at
+    28 s of each Night sky cycle.
+39. WHEN a Lightning bolt strikes, THE bolt SHALL rise to a peak opacity of 0.6 over 0.1 s
+    and fade to 0 over 0.5 s, as one flash with no second flicker.
+40. THE Night sky backdrop SHALL NOT show any full-screen or gutter-wide flash, glow, blur
+    or thunder sound with a Lightning bolt.
+41. THE Lamp light flicker and any Lightning bolt flash SHALL NOT overlap in time. A
+    lightning flash starts when the bolt begins to rise and ends when it has faded out. FOR
+    ANY 1 s window [t, t+1), including t and excluding t+1, and wrapping across the restart
+    of the 40 s Night sky cycle, the number of Lamp light and Lightning bolt flashes that
+    start inside the window SHALL be at most 3 in total. This limit covers the Lamp light
+    and Lightning bolts only, and does not cover the Grave lights or any other animation.
+42. WHERE the user has `prefers-reduced-motion` enabled, THE Night sky backdrop SHALL NOT
+    render the Lightning bolts, and SHALL draw the Lamp light steadily on at full
+    brightness, with no animation class and no animation style.
+43. THE flash start times of the Lamp light (from the dip number) and of each Lightning bolt
+    SHALL be calculated from the shared Night sky cycle constants of 17.36, so that window
+    counts (17.41) can be checked exactly at window edges, including windows that start at
+    the exact start time of a flash.
+44. THE lamp brightness function SHALL return 0 when the Lamp is not drawn (17.28). WHILE the
+    Lamp is drawn, it SHALL return 1 under reduced motion and a value from 0.25 to 1
+    otherwise.
 
 _Property (PBT): with reduced motion on, every animation setting for the lights, fog, halo
 and Swing is 0, while the Moon, the Graveyard silhouette and the trees are still drawn and,
@@ -748,7 +840,20 @@ with a Tree box of positive height, the Swing ghost is enabled only when the Swi
 and motion is allowed, its opacity is always within 0 to 0.45, and all Swing motion is 0
 under reduced motion. The tree variant is a pure function of width and height: none at
 1280 px or more with no Tree box, outlined trees at 1280 px or more with a Tree box, plain
-silhouettes from 640 px to 1279 px, and only the smaller Left tree below 640 px._
+silhouettes from 640 px to 1279 px, and only the smaller Left tree below 640 px. For any time, window size and motion setting: the
+Lamp, Lamp light and Lightning bolts are drawn only when `swingEnabled(width, height)` is
+true; lamp brightness is 0 when the Lamp is not drawn; when the Lamp is drawn and motion is
+allowed it is never below 0.25 and never above 1, and is exactly 1 outside 18 s to 20 s of
+the cycle; when the Lamp is drawn under reduced motion it is exactly 1 at every time; the
+lamp brightness has exactly 6 dips between 18 s and 20 s; lightning opacity is 0 outside the
+two strike windows, never above 0.6, and peaks at 12 s (left) and 28 s (right); for any
+window [t, t+1) (t included, t+1 excluded, wrapping across the restart at 40 s, including
+windows that start exactly at a flash start time), the Lamp light and Lightning bolt flashes
+that start inside it number at most 3 in total (this does not cover the Grave lights);
+lightning and lamp flicker never overlap in time; with reduced motion on there is no
+lightning. For any valid window size, including heights above 2813 px, the halo diameter in
+viewBox units is at most 16 and the halo is at most 80 CSS px across at the largest tree
+scale (Tree box height ÷ 520)._
 
 ### Requirement 18: Ghost pointer
 
@@ -779,3 +884,133 @@ feels haunted down to the cursor while every control still looks and works as be
 
 _Property (PBT): not applicable. This requirement is CSS only, with no domain function. It
 is checked by a stylesheet test (see the design) and by eye._
+
+### Requirement 19: Background music
+
+**User Story:** As a student, I want to turn on quiet, spooky background music that stays
+silent whenever I am studying or recording, so that the app feels haunted without getting
+in the way of focus audio or my voice.
+
+#### Acceptance Criteria
+
+1. THE Music SHALL be separate from focus audio: it SHALL add no focus sound and SHALL NOT
+   change Requirement 10.
+2. THE Music engine SHALL generate an original 24 s haunted loop with the Web Audio API,
+   made of a low drone, soft wind, sparse music-box notes and a faint bell, and SHALL NOT
+   copy a known tune.
+3. THE Music engine SHALL NOT use any audio file or audio package, and SHALL NOT produce
+   screams, sudden noises or jump scares.
+4. THE Music engine SHALL give every note and bell a soft attack of at least 20 ms.
+5. THE Music loop SHALL be deterministic, using its own seed, SHALL have a loudness similar
+   to the focus sounds before volume is applied, and SHALL have a peak limit.
+6. THE Music loop SHALL wrap smoothly at 24 s, including the drone, the wind and the note
+   tails, with no click or gap.
+7. WHERE helpers are shared with `focusAudio.ts`, THE helpers SHALL be exported from that
+   file without changing the behaviour of the focus audio.
+8. WHEN a page loads, THE Music SHALL be off, and THE system SHALL NOT save the Music
+   setting.
+9. THE header SHALL contain a Music on/off button just before Settings, at the same 40 px
+   size (`h-10 w-10`) as the Settings button, and THE Music button SHALL NOT shrink. THE
+   button SHALL be a real button with a visible icon, an `aria-label` and `aria-pressed`,
+   and SHALL show whether Music is on or off without relying on colour alone. THE Settings
+   button SHALL stay at the right edge of the header content, so that its open menu stays
+   fully on screen at 360 px.
+10. WHILE the viewport width is 360 px or more, THE header SHALL have no horizontal overflow
+    and no overlapping controls, including while both the Demo mode badge and the Demo time
+    warp badge are shown and while the Settings menu is open. WHILE the viewport width is
+    below 640 px, THE header MAY wrap onto a second row. WHILE the viewport width is 1280 px
+    or more, THE header SHALL keep its current height (HEADER_HEIGHT_PX is 73, the browser
+    measures about 72.7 px), with or without the badges. At 640 px with both badges, a
+    taller header (about 97 px) is allowed.
+11. WHEN the user clicks the Music button, THE Music engine SHALL create or resume its
+    AudioContext directly in that click handler. THE Music engine SHALL NOT create or
+    resume the AudioContext on page load, in an effect, or on any other click.
+12. THE system SHALL have one Music engine for the whole app, above the routes, so that
+    Music keeps playing between pages, and SHALL NOT create a second Music engine.
+13. WHEN the user turns Music off, THE Music engine SHALL stop its source.
+14. WHEN the app unmounts, THE Music engine SHALL close its AudioContext.
+15. IF Web Audio fails (including the cases in 19.36 and 19.37), THEN THE system SHALL show
+    that Music is off and SHALL continue to work.
+16. WHILE Music is on and no Music hold is active, THE Music engine SHALL play at a fixed
+    gain of 0.2 and SHALL fade in over 2 s.
+17. WHEN a Music hold becomes active, THE Music engine SHALL cancel any fade in progress
+    and SHALL reach a gain of exactly 0 within 50 ms.
+18. WHILE any Music hold is active, THE Music SHALL stay silent, and WHEN the user turns
+    Music on, THE Music SHALL stay silent until every Music hold is released.
+19. WHEN a Music hold is released while Music is off, THE Music engine SHALL keep Music
+    off.
+20. WHILE the CassettePlayer status is playing, paused or flipping (including interludes),
+    THE CassettePlayer SHALL hold the Music, using ONE boolean that is true for playing,
+    paused and flipping, so that a change between those statuses SHALL NOT release the hold
+    and take it again. WHEN the status becomes stopped or finished, or the CassettePlayer
+    unmounts, THE CassettePlayer SHALL release its hold, and the focus audio SHALL then play
+    by its current rules. THE CassettePlayer MAY take the hold in a layout effect, and an
+    overlap of up to 50 ms with the focus sound is allowed.
+21. WHILE the RecallPanel voice status is starting or recording (the existing
+    `RecallVoiceStatus` values), THE RecallPanel SHALL hold the Music, wherever the
+    RecallPanel is used. The status while waiting for the microphone remains "starting".
+22. WHEN the user presses REC, THE recall flow (`begin()` in `useRecall`) SHALL take a
+    separate Music hold for that attempt, synchronously at the start of `begin()`, before
+    the wait of 19.29 and before it calls getUserMedia. THE hold SHALL be kept until the
+    microphone has stopped (19.33). THE RecallPanel SHALL NOT rely on `onRecordingChange` or
+    on a React effect that runs after getUserMedia to take the hold. Each attempt SHALL have
+    its own hold, and an older attempt SHALL NOT release a newer attempt's hold.
+23. WHEN the user presses play on a JCard recording, THE JCard SHALL take a Music hold
+    for that play attempt before loading starts, and SHALL release it when loading fails,
+    when no recording is found, or when playback ends, stops or the JCard unmounts. Each
+    hold SHALL belong to one play attempt and SHALL be released even if its row has
+    unmounted.
+24. WHEN the user starts playback on another JCard row, THE JCard SHALL take the new row's
+    hold BEFORE it calls `stopActive()` for the old row, SHALL keep the hold of the new row,
+    and SHALL NOT release it when the previous row's hold ends. WHEN the user presses Stop,
+    THE JCard SHALL NOT take a new hold.
+25. THE Music engine SHALL release every hold on every way a hold can end, including
+    errors, cancellation and unmounting (see 19.32 for a pending microphone request).
+26. THE Music holds SHALL be independent of each other, and releasing the same hold twice
+    SHALL have the same result as releasing it once.
+27. WHILE no Music provider is present, THE Music hold functions SHALL do nothing, so that
+    CassettePlayer, RecallPanel and JCard can be tested alone.
+28. THE Music target gain rule and the hold tracking SHALL be pure domain functions with no
+    I/O.
+29. WHEN `begin()` takes its hold AND the Music may still be audible (Music is on, including
+    during a fade-in or during a silence ramp that has not finished), THE recall flow SHALL
+    wait 60 ms with a normal timer (`setTimeout`) before it calls getUserMedia, and SHALL NOT
+    use the AudioContext clock for the wait. A second hold taken during the 50 ms ramp SHALL
+    also wait 60 ms, so getUserMedia is never called while Music is audible.
+30. IF Music is off, or is already silent, or no Music provider is present, THEN THE recall
+    flow SHALL NOT wait, and SHALL call getUserMedia synchronously in the same call as
+    `begin()`.
+31. WHEN the wait of 19.29 ends, THE recall flow SHALL check the attempt number and that the
+    component is still mounted. IF the attempt was cancelled or the component has unmounted,
+    THEN THE recall flow SHALL release that attempt's hold and SHALL NOT call getUserMedia.
+32. IF the attempt is cancelled or the component unmounts WHILE getUserMedia is pending,
+    THEN THE recall flow SHALL keep that attempt's hold until the request settles, SHALL stop
+    the tracks of any stream it returns before releasing the hold, and SHALL keep the hold
+    alive even though the RecallPanel has unmounted.
+33. WHEN a recording is finished normally, `finish()` SHALL release the hold after it has
+    called `recorder.stop()` and stopped all stream tracks, and SHALL NOT wait for the
+    recording to be saved.
+34. IF getUserMedia, `new MediaRecorder` or `recorder.start()` fails, THEN THE recall flow
+    SHALL stop any tracks, clean up the timer, speech recognition and refs, release the
+    hold, and, for the current attempt on a mounted component, show the typing fallback
+    (5.9). THE status SHALL NOT stay "starting" after an error.
+35. THE order of events for a REC attempt SHALL be: Music silent, getUserMedia called,
+    tracks stopped, hold released.
+36. WHEN a new Music AudioContext is first created and its state is "suspended" before it
+    has run, THE Music engine SHALL NOT turn Music off because of that state alone.
+37. IF `resume()` rejects, or the AudioContext stops running AFTER it has been running,
+    THEN THE Music engine SHALL turn Music off and stop its source, and SHALL keep Music off
+    until the next click on the Music button.
+38. WHEN the user turns Music off while `resume()` is pending, THE Music engine SHALL NOT
+    start the Music later.
+39. THE Music engine SHALL ignore AudioContext state changes caused by its own cleanup.
+40. WHEN two JCard rows are loading at the same time and finish in either order, THE Music
+    SHALL have at least one hold at every moment from the first Play press to the end of
+    playback.
+41. THE layout rules of 19.9 and 19.10 SHALL be checked in a real browser, because jsdom
+    cannot check layout.
+
+_Property (PBT, fast-check): for any sequence of turning Music on or off, adding holds and
+releasing holds, including repeated releases, the target gain is 0 when Music is off or any
+hold is active, and is 0.2 otherwise. The target gain is never above 0.2. Releasing a hold
+twice gives the same state as releasing it once, and a release never turns Music on._
