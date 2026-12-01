@@ -424,94 +424,157 @@ tokens), and loads no image files (16.22, 16.23).
     files and no packages. Every subtask must leave `npm test`, `tsc -b` and `npm run build`
     passing.
 - [ ] 22.1 Music loop, engine and hold rules (no UI yet)
-  - Create `frontend/src/domain/music.ts` (pure target gain rule and hold tracking, no I/O),
-    `frontend/src/audio/musicLoop.ts` (original 24 s haunted loop: drone, wind, music-box
-    notes, faint bell; deterministic with its own seed; RMS like the focus beds; peak limit;
-    wraps smoothly; every attack at least 20 ms) and `frontend/src/audio/musicEngine.ts` (one
-    engine; the AudioContext is created or resumed only inside `turnOn()`; fixed gain 0.2;
-    2 s fade-in; gain exactly 0 within 50 ms when a hold starts; a Web Audio failure leaves
-    Music off; `close()` closes the context). Share helpers from `focusAudio.ts` only if its
-    output stays unchanged; otherwise keep copies in `musicLoop.ts`.
+  - No UI in this subtask. Create `frontend/src/domain/music.ts` (pure target gain rule, hold
+    tracking and `micWaitMs`, no I/O), `frontend/src/audio/musicLoop.ts` (original 24 s
+    haunted loop: drone, wind, music-box notes, faint bell; deterministic with its own seed;
+    RMS like the focus beds; peak limit; wraps smoothly; every attack at least 20 ms; the wind
+    is 24 s plus 1 extra second of filtered noise, crossfaded from the extra second into the
+    first second, returned as exactly 24 s) and `frontend/src/audio/musicEngine.ts` as
+    specified in design.md:
+    - one engine; a context is created or resumed only inside `turnOn()`; fixed gain 0.2;
+      2 s fade-in; gain exactly 0 within 50 ms when a hold starts;
+    - every `turnOn()` that starts Music creates a new source and a new `GainNode`, never
+      reusing an old one (an unfinished fade could still be scheduled on it); `turnOff()`,
+      `close()` and failures stop and disconnect the old source and disconnect the old
+      `GainNode`; only the current `GainNode`'s gain is changed;
+    - `gain.gain` is set to 0 before the source is connected or started; the last applied
+      target is reset to 0 on every `turnOn()` and `turnOff()`; before the source starts,
+      `applyTarget()` only stores the target and schedules nothing; when the source starts,
+      the latest target decides: a 2 s fade-in for 0.2, or exactly 0 with nothing scheduled
+      during a hold;
+    - `turnOn()` reuses the open context and calls the factory only if there is none; a
+      context that cannot be reused is closed first, so there are never two open contexts;
+      `turnOn()` while Music is on starts no second source; `turnOff()` stops and disconnects
+      the source and does not suspend or close the context;
+    - context-state rules (19.36 to 19.39): `hasRun` is reset on every `turnOn()` and set if
+      the context is already running or once it runs; "suspended" before the first run does
+      not turn Music off; a `resume()` rejection or a stop after running turns Music off until
+      the next click; turning Music off while `resume()` is pending never starts it; late
+      `resume()` results (including rejections) and late state changes from an older turn-on
+      attempt or an old context are ignored; the engine's own cleanup is ignored;
+    - `close()` is safe to call more than once, does not break a later `turnOn()` (a click after
+      `close()` creates a new context), and never leaves two open contexts;
+    - `isAudible()` and `silentDeadlineMs()` with an injectable wall clock, for `micWaitMs`
+      (19.29, 19.30: 0 to 60 ms, never increasing as time passes; no wait when silent, off or
+      without a provider; 60 ms when audible; only the remaining time during the 50 ms ramp).
+    Share helpers from `focusAudio.ts` only if its output stays unchanged; otherwise keep
+    copies in `musicLoop.ts`.
   - fast-check property tests (`domain/music.ts`): **Property: the Music target gain follows
     the on state and the holds.** For any sequence of on/off, add-hold and release-hold
     actions, including repeated and unknown releases, the target gain is 0 when Music is off
     or any hold is active and 0.2 otherwise; it is never above 0.2; releasing a hold twice
-    gives the same state as once; a release never turns Music on.
+    gives the same state as once; a release never turns Music on. **Property: `micWaitMs` is
+    bounded and does not increase.** The result is always 0 to 60 and never increases as time
+    passes; it is 0 when silent, off or without a provider, 60 ms when audible, and only the
+    remaining time during a ramp.
   - Unit tests (`musicLoop.ts`): exact length (24 × sample rate), identical output on two
     calls, all samples finite, RMS within tolerance of the focus beds, peak below the limit,
-    smooth wrap, every attack at least 20 ms.
-  - Engine tests with a mocked `AudioContext`: no context before `turnOn()`; the 50 ms
-    silence and the 2 s fade-in read from the gain automation; a hold interrupts a fade-in;
-    turning Music on during a hold stays silent until release; overlapping holds; failure
-    leaves Music off; `close()` closes the context. Keep all existing audio tests passing.
-  - _Requirements: 19.1, 19.2, 19.3, 19.4, 19.5, 19.6, 19.7, 19.11, 19.13, 19.14, 19.15, 19.16, 19.17, 19.18, 19.19, 19.26, 19.28_
+    smooth wrap (including the wind crossfade), every attack at least 20 ms.
+  - Engine tests with a mocked `AudioContext`: no context before `turnOn()`; gain starts at 0,
+    including when Music is turned on during a hold; the 50 ms silence and the 2 s fade-in
+    read from the gain automation; a hold interrupts a fade-in; a new hold taken while
+    `resume()` is pending keeps the Music silent; overlapping holds; off and on again reuses
+    one context; no second source when Music is already on; every context-state rule in
+    19.36 to 19.39; late results from old attempts and old contexts; failure leaves Music off;
+    using the engine after `close()`; `close()` twice; turn Music off partway through a
+    fade-in, add a hold, then turn Music on again: a new `GainNode` is used and stays at
+    exactly 0, and the old `GainNode` is disconnected. Keep all existing audio tests passing.
+  - _Requirements: 19.1, 19.2, 19.3, 19.4, 19.5, 19.6, 19.7, 19.11, 19.13, 19.14, 19.15, 19.16, 19.17, 19.18, 19.19, 19.26, 19.28, 19.29, 19.30, 19.36, 19.37, 19.38, 19.39_
 - [ ] 22.2 `MusicProvider`, Music button and every hold, with integration tests (depends on 22.1)
   - The Music button, the provider's Music on state and all three holds (player, microphone,
     J-card) land together in this subtask. Do not merge or release the button, or any way to
     turn Music on, without all three holds in place, because Music could otherwise play over
     focus audio, a recording or a playing recording.
   - `frontend/src/components/MusicProvider/index.tsx`: rendered once above the routes, one
-    engine and no second engine, engine created lazily and not in an effect, closes the
-    context on unmount, Music off after a remount, nothing stored. Applies each action to the
-    engine synchronously. Without a provider, `useMusic` is off and the hold hooks do nothing.
-  - `frontend/src/components/MusicButton/index.tsx` in the header next to Settings: a real
-    button with an icon, `aria-label`, `aria-pressed`, a visible focus ring and the visible
-    text "Music on" / "Music off" at 640 px and up. Its click handler calls `turnOn()` or
-    `turnOff()` directly. No horizontal scroll or overlap at 360 px, the header may wrap below
-    640 px and stays 73 px tall at 1280 px and wider.
+    engine and no second engine, engine created lazily and not in an effect, nothing stored.
+    It works under React StrictMode (mount, unmount, mount again): the engine subscription is
+    made again after the remount, `close()` can be followed by a click that works, and there
+    are never two open Music contexts. A real unmount and remount starts with Music off. When
+    the context stops running after it has been running, the provider also sets Music to off,
+    so releasing a hold cannot restart it. It applies each action to the engine synchronously.
+    Without a provider, `useMusic` is off and the hold hooks do nothing.
+  - `frontend/src/components/MusicButton/index.tsx` directly before Settings in the header: a
+    real button, `h-10 w-10 shrink-0`, no visible text, the same `aria-label="Background
+    music"` in both states, `aria-pressed` for on or off, a `title` of "Music on" or "Music
+    off", a different icon for on and off, and a visible focus ring. Its click handler calls
+    `turnOn()` or `turnOff()` directly. Header layout rules as in design.md (19.9, 19.10).
   - CassettePlayer hold: held while the status is playing, paused or flipping (interludes
-    included); released on stopped, finished and unmount.
-  - RecallPanel / `useRecall` hold: acquired synchronously in `begin()` before
-    `getUserMedia` (not through `onRecordingChange` or an effect); released from one
-    idempotent place on permission denied, cancel, stop (after the microphone has stopped),
-    the 90 s auto-stop, a stale attempt and unmount. Works wherever RecallPanel is used.
-  - JCard hold: one per row, taken from the Play press before loading; released on load
-    failure, no recording, playback end or stop, and unmount. Starting another row keeps the
-    new row's hold, and a stale completion never releases it.
-  - Integration tests (Vitest + RTL, mocked `AudioContext`): no `AudioContext` before the
-    button click; one engine across route changes; Music off after a remount; the 50 ms
-    silence and 2 s fade-in through the UI; the player holds for each status and releases on
-    stopped, finished and unmount; silence is scheduled before `getUserMedia` (call-order
-    assertion); the recall hold is released on permission denied, cancel and unmount; every
-    J-card way to end playback; switching J-card rows; the button's `aria-label`,
-    `aria-pressed`, icon and text label; with no provider the holds do nothing and the
-    existing component tests stay green; a Web Audio failure shows Music off and the app keeps
-    working.
-  - _Requirements: 19.8, 19.9, 19.10, 19.11, 19.12, 19.13, 19.14, 19.15, 19.16, 19.17, 19.18, 19.19, 19.20, 19.21, 19.22, 19.23, 19.24, 19.25, 19.26, 19.27_
-- [ ] 22.3 Lamp post, Lamp light and timing (Requirement 17.28 to 17.36, 17.42)
-  - In `frontend/src/domain/nightSky.ts` add `NIGHT_SKY_CYCLE_SEC` (40), the lamp constants
-    and `lampBrightness(tSec, width, height, reducedMotion)` as specified in design.md. Build
-    the CSS keyframes from the same constants (`nightSkyKeyframes`), so no number is written
-    twice. Animate only `opacity`, with no JavaScript timer, and start with the other
-    backdrop animations.
+    included) with ONE boolean, so a change between them keeps the same hold; released on
+    stopped, finished and unmount. Focus audio is not changed by Music holds.
+  - RecallPanel / `useRecall` hold: acquired synchronously in `begin()` before the wait and
+    before `getUserMedia` (not through `onRecordingChange` or an effect), one hold per attempt;
+    the 60 ms `setTimeout` wait only when Music may be audible (only the remaining time for a
+    second hold during the ramp); a cancelled or unmounted attempt keeps its hold until its
+    pending request settles and stops any returned tracks first; `finish()` releases after
+    the tracks are stopped; every error stops the tracks, releases the hold and shows the
+    typing fallback; the order is music silent, `getUserMedia` called, tracks stopped, hold
+    released. Works wherever RecallPanel is used.
+  - JCard hold: one per play attempt (not per row), taken from the Play press before loading
+    and before `stopActive()`; Stop takes no new hold; released on load failure, no recording,
+    playback end or stop; unmounting while loading keeps the hold until loading settles and
+    the handle is stopped; unmounting during playback stops playback, then releases. Two rows
+    loading and finishing in either order never leave a moment without a hold.
+  - Integration tests (Vitest + RTL, mocked `AudioContext`): see the provider, player,
+    microphone, J-card and button test plan in design.md, including the provider inside
+    StrictMode, the list of microphone cases in 19.29 to 19.35, the J-card cases of 19.23,
+    19.24 and 19.40, and the button checks (directly before Settings, the classes, the fixed
+    label, `aria-pressed` and both icons, no visible-text tests). jsdom does not check layout.
+  - Browser checks (19.41, manual, results recorded in the task notes): at 360, 640, 768 and
+    1280 px, with and without both the Demo mode and Demo time warp badges, and with the
+    Settings menu open, check no horizontal overflow, no overlapping controls, the Settings
+    menu fully on screen and the header height at 1280 px (about 72.7 px). Measure the delay
+    between the first Music click and the first sound. Listen for a click or a gap where the
+    loop restarts after 24 s.
+  - _Requirements: 19.8, 19.9, 19.10, 19.11, 19.12, 19.13, 19.14, 19.15, 19.16, 19.17, 19.18, 19.19, 19.20, 19.21, 19.22, 19.23, 19.24, 19.25, 19.26, 19.27, 19.29, 19.30, 19.31, 19.32, 19.33, 19.34, 19.35, 19.40, 19.41_
+- [ ] 22.3 Lamp post, Lamp light and timing (Requirement 17.28 to 17.36 and 17.41 to 17.44; 17.41 and 17.43 for the lamp only)
+  - In `frontend/src/domain/nightSky.ts` add `NIGHT_SKY_CYCLE_SEC` (40), the lamp constants,
+    `FLASH_EPS`, `lampBrightness(tSec, width, height, reducedMotion)`,
+    `lampHaloDiameter(viewportHeight)`, and the lamp-only `flashIntervals`, `flashStarts` and
+    `flashCount` as specified in design.md. Build the CSS keyframes (`nightSkyKeyframes`,
+    returning `{ lamp }` only) from the same constants, so no number is written twice.
+    Animate only `opacity`, with no JavaScript timer, on the shared 40 s cycle. All of this
+    must work without any lightning code or constants.
   - fast-check property tests: **Property: the lamp follows the cycle, the window size and
     the motion setting.** For any time, width, height and reduced-motion setting:
     `lampBrightness` is 0 when `swingEnabled` is false; when drawn it is within 0.25 to 1
     (never fully off), exactly 1 outside 18 s to 20 s of the cycle and with reduced motion,
-    and has exactly 6 dips between 18 s and 20 s (sampled finely).
-  - Draw the Lamp post, Lamp light and static halo in the `RightTree` SVG, only when
+    and has exactly 6 dips between 18 s and 20 s (sampled finely). **Property: the halo
+    stays small and the lamp flashes are safe.** The halo diameter is at most 16 viewBox
+    units and at most 80 CSS px at the largest tree scale for every valid height, including
+    heights above 2813 px; the exact lamp flash starts are 18, 18⅓, 18⅔, 19, 19⅓ and 19⅔ s; the
+    lamp-only `flashCount` is never more than 3 in any 1 s window `[t, t+1)`, including
+    windows that start exactly at a flash start and windows that cross the restart at 40 s.
+  - Draw the Lamp post, Lamp light and fixed-size halo in the `RightTree` SVG, only when
     `swingEnabled(width, height)` is true: plum-950 post under the large branch and clear of
     the trunk and branches, base at the bottom of the viewBox, thin `condition-haunted`
     outline at opacity 0.5 or less (extends the 17.18 outline exception, no glow, blur or
     shadow); light and halo in `condition-worn`, halo a flat shape of at most 80 CSS px with no
-    filter or blur. `aria-hidden="true"`, no text, no pointer events, Design-system colours
-    only, inside the Tree box.
+    filter or blur, whose opacity may dim with the light and whose size never animates.
+    `aria-hidden="true"`, no text, no pointer events, Design-system colours only, inside the
+    Tree box. Under reduced motion the lamp is steady with no animation class or style.
   - Component tests (Vitest + RTL, mocked `matchMedia`, viewport size and `useReducedMotion`):
     at 1440x900 the post, light and halo are in the `RightTree` SVG and the lamp animation
     lasts `40s`; at 1440x200, 1024x768 and 480 px no lamp is drawn; with reduced motion the
     lamp is drawn steady with no animation class or style.
-  - _Requirements: 17.16, 17.18, 17.20, 17.28, 17.29, 17.30, 17.31, 17.32, 17.33, 17.34, 17.35, 17.36, 17.42_
-- [ ] 22.4 Lightning bolts and flash safety (Requirement 17.37 to 17.41; depends on 22.3)
-  - In `frontend/src/domain/nightSky.ts` add the lightning constants, `lightningOpacity(side,
-    tSec, width, height, reducedMotion)`, `flashStarts` and `flashCount` (the working counting
-    rule in design.md: flashes whose start lies in the half-open window `[w, w + 1)` modulo
-    40 s). Extend `nightSkyKeyframes` for the bolts.
-  - fast-check property tests: **Property: lightning and lamp flashes are safe.** For any
-    time, width, height and reduced-motion setting: `lightningOpacity` is within 0 to 0.6, 0
-    outside the two strike windows, 0 when `swingEnabled` is false and with reduced motion,
-    peaks at 12 s (left) and 28 s (right) and has one flash per strike with no second rise;
-    `flashCount` is never more than 3 in any 1 s window, including windows that cross the
-    restart at 40 s; the lamp dim window and the lightning flashes never overlap.
+  - Browser checks (manual, results recorded in the task notes): at 1280x720, 1440x900 and
+    1920x1080, and with reduced motion. The lamp must be easy to see and must not touch the
+    tree.
+  - _Requirements: 17.16, 17.17, 17.18, 17.20, 17.28, 17.29, 17.30, 17.31, 17.32, 17.33, 17.34, 17.35, 17.36, 17.41, 17.42, 17.43, 17.44_
+- [ ] 22.4 Lightning bolts and flash safety (Requirement 17.37 to 17.43; depends on 22.3)
+  - In `frontend/src/domain/nightSky.ts` add the lightning constants and `lightningOpacity(side,
+    tSec, width, height, reducedMotion)`. Extend the task 22.3 `nightSkyKeyframes` (to
+    `{ lamp, leftBolt, rightBolt }`), `flashIntervals`, `flashStarts` and `flashCount` so they
+    cover the lamp and both bolts (the counting rule in design.md: flashes whose start lies in
+    the half-open window `[t, t + 1)` modulo 40 s). The lamp-only behaviour from 22.3 must
+    stay correct.
+  - fast-check property tests: **Property: lightning and lamp flashes are safe together.** For
+    any time, width, height and reduced-motion setting: `lightningOpacity` is within 0 to 0.6,
+    0 outside the two strike windows, 0 when `swingEnabled` is false and with reduced motion,
+    starts at 12 s (left) and 28 s (right), peaks at 12.1 s and 28.1 s and has one flash per
+    strike with no second rise; the exact flash starts include 12 and 28; the combined
+    `flashCount` (lamp and both bolts) is never more than 3 in any 1 s window `[t, t+1)`,
+    including windows that start exactly at a flash start and windows that cross the restart
+    at 40 s; the lamp dim window and the lightning flashes never overlap.
   - Draw one jagged bolt per Side gutter, in `plastic-100`, as a thin path placed before the
     tree paths (behind the trees): left in the `LeftTree` SVG, right in the `RightTree` SVG.
     Only when `swingEnabled` is true and motion is allowed. No glow, blur, filter, thunder
@@ -521,9 +584,12 @@ tokens), and loads no image files (16.22, 16.23).
     at 1440x900 a bolt is in each tree SVG before the tree paths and the bolt animations last
     `40s`; at 1440x200, 1024x768 and 480 px no bolt is drawn; with reduced motion no bolt is
     drawn.
-  - _Requirements: 17.18, 17.20, 17.32, 17.33, 17.34, 17.35, 17.36, 17.37, 17.38, 17.39, 17.40, 17.41, 17.42_
+  - Browser checks (manual, results recorded in the task notes): repeat the 22.3 checks at
+    1280x720, 1440x900 and 1920x1080 and with reduced motion, now with the lightning.
+  - _Requirements: 17.17, 17.18, 17.20, 17.28, 17.32, 17.33, 17.34, 17.35, 17.36, 17.37, 17.38, 17.39, 17.40, 17.41, 17.42, 17.43_
   - Note: 22.4, or both 22.3 and 22.4, can be dropped without affecting the music (22.1 and
-    22.2). 22.4 depends on 22.3, so 22.3 cannot be dropped alone while 22.4 is kept.
+    22.2). 22.4 depends on 22.3, so 22.3 cannot be dropped alone while 22.4 is kept. If only
+    22.4 is dropped, the lamp must still meet 17.41 and 17.43.
 
 - [ ] 18. Deploy and polish
   - Deploy backend (Render) with `ALLOW_TIME_WARP=true`, and frontend (Vercel). Set env vars.

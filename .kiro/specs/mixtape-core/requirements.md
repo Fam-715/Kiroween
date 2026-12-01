@@ -98,7 +98,7 @@ trading are Optional.
 - **Night sky cycle**: the shared 40 s animation cycle of the Lamp light and the Lightning
   bolts (17.32).
 - **Lamp post**: the street lamp post drawn in the Right tree's SVG (17.29).
-- **Lamp light**: the light of the Lamp post, with its static halo (17.30, 17.31).
+- **Lamp light**: the light of the Lamp post, with its fixed-size halo (17.30, 17.31). The halo's opacity may dim with the light, but its size never changes.
 - **Lightning bolt**: a jagged decorative bolt in a Side gutter, drawn behind the trees
   (17.37 onwards).
 - **swingEnabled**: the pure function `swingEnabled(width, height)` that is true when the
@@ -802,9 +802,10 @@ spooky dorm night without making anything harder to read.
     functions for lamp brightness, lightning opacity, flash start times and the halo
     diameter (17.30) SHALL live in `domain/nightSky.ts`, and THE CSS keyframes SHALL be
     built from the same constants.
-37. (Lightning criteria 17.37 to 17.41: may be dropped as a group without affecting
-    Requirement 19 or the Lamp criteria 17.28 to 17.31.) WHILE `swingEnabled(width, height)`
-    is true AND motion is allowed, THE Night sky backdrop SHALL show one jagged Lightning
+37. (Lightning criteria 17.37 to 17.40, and the lightning parts of other criteria, may be
+    dropped as a group, together with task 22.4, without affecting Requirement 19 or the Lamp
+    criteria. Criteria 17.41 and 17.43 always apply: without lightning they cover the Lamp
+    light only.) WHILE `swingEnabled(width, height)` is true AND motion is allowed, THE Night sky backdrop SHALL show one jagged Lightning
     bolt in each Side gutter, drawn behind the trees, in plastic-100.
 38. THE left Lightning bolt SHALL strike at 12 s and THE right Lightning bolt SHALL strike at
     28 s of each Night sky cycle.
@@ -817,14 +818,16 @@ spooky dorm night without making anything harder to read.
     ANY 1 s window [t, t+1), including t and excluding t+1, and wrapping across the restart
     of the 40 s Night sky cycle, the number of Lamp light and Lightning bolt flashes that
     start inside the window SHALL be at most 3 in total. This limit covers the Lamp light
-    and Lightning bolts only, and does not cover the Grave lights or any other animation.
+    and Lightning bolts only (the Lamp light only, while the Lightning bolts are not
+    built), and does not cover the Grave lights or any other animation.
 42. WHERE the user has `prefers-reduced-motion` enabled, THE Night sky backdrop SHALL NOT
     render the Lightning bolts, and SHALL draw the Lamp light steadily on at full
     brightness, with no animation class and no animation style.
 43. THE flash start times of the Lamp light (from the dip number) and of each Lightning bolt
     SHALL be calculated from the shared Night sky cycle constants of 17.36, so that window
     counts (17.41) can be checked exactly at window edges, including windows that start at
-    the exact start time of a flash.
+    the exact start time of a flash. The Lamp light part (flash starts, flash count and
+    flash tolerance) SHALL work without any lightning code; the Lightning bolts only add to it.
 44. THE lamp brightness function SHALL return 0 when the Lamp is not drawn (17.28). WHILE the
     Lamp is drawn, it SHALL return 1 under reduced motion and a value from 0.25 to 1
     otherwise.
@@ -846,7 +849,8 @@ true; lamp brightness is 0 when the Lamp is not drawn; when the Lamp is drawn an
 allowed it is never below 0.25 and never above 1, and is exactly 1 outside 18 s to 20 s of
 the cycle; when the Lamp is drawn under reduced motion it is exactly 1 at every time; the
 lamp brightness has exactly 6 dips between 18 s and 20 s; lightning opacity is 0 outside the
-two strike windows, never above 0.6, and peaks at 12 s (left) and 28 s (right); for any
+two strike windows, never above 0.6, starts at 12 s (left) and 28 s (right) and peaks at
+12.1 s (left) and 28.1 s (right); for any
 window [t, t+1) (t included, t+1 excluded, wrapping across the restart at 40 s, including
 windows that start exactly at a flash start time), the Lamp light and Lightning bolt flashes
 that start inside it number at most 3 in total (this does not cover the Grave lights);
@@ -943,8 +947,9 @@ in the way of focus audio or my voice.
     THE CassettePlayer SHALL hold the Music, using ONE boolean that is true for playing,
     paused and flipping, so that a change between those statuses SHALL NOT release the hold
     and take it again. WHEN the status becomes stopped or finished, or the CassettePlayer
-    unmounts, THE CassettePlayer SHALL release its hold, and the focus audio SHALL then play
-    by its current rules. THE CassettePlayer MAY take the hold in a layout effect, and an
+    unmounts, THE CassettePlayer SHALL release its hold. Focus audio SHALL follow
+    Requirement 10 at all times, including while the player holds the Music, and taking or
+    releasing a Music hold SHALL NOT start, stop or change focus audio. THE CassettePlayer MAY take the hold in a layout effect, and an
     overlap of up to 50 ms with the focus sound is allowed.
 21. WHILE the RecallPanel voice status is starting or recording (the existing
     `RecallVoiceStatus` values), THE RecallPanel SHALL hold the Music, wherever the
@@ -957,15 +962,19 @@ in the way of focus audio or my voice.
     its own hold, and an older attempt SHALL NOT release a newer attempt's hold.
 23. WHEN the user presses play on a JCard recording, THE JCard SHALL take a Music hold
     for that play attempt before loading starts, and SHALL release it when loading fails,
-    when no recording is found, or when playback ends, stops or the JCard unmounts. Each
-    hold SHALL belong to one play attempt and SHALL be released even if its row has
-    unmounted.
+    when no recording is found, or when playback ends or stops. Each hold SHALL belong to
+    one play attempt and SHALL be released even if its row has unmounted. IF a row unmounts
+    while its recording is loading, THEN THE JCard SHALL keep the hold until loading has
+    settled and any playback handle has been stopped, and only then release it. IF a row
+    unmounts during playback, THEN THE JCard SHALL stop the playback first and then release
+    the hold.
 24. WHEN the user starts playback on another JCard row, THE JCard SHALL take the new row's
     hold BEFORE it calls `stopActive()` for the old row, SHALL keep the hold of the new row,
     and SHALL NOT release it when the previous row's hold ends. WHEN the user presses Stop,
     THE JCard SHALL NOT take a new hold.
-25. THE Music engine SHALL release every hold on every way a hold can end, including
-    errors, cancellation and unmounting (see 19.32 for a pending microphone request).
+25. THE code that takes each hold (CassettePlayer, the recall flow and JCard) SHALL release
+    it on every way the hold can end, including errors, cancellation and unmounting (see
+    19.32 for a pending microphone request). THE Music engine SHALL NOT release holds.
 26. THE Music holds SHALL be independent of each other, and releasing the same hold twice
     SHALL have the same result as releasing it once.
 27. WHILE no Music provider is present, THE Music hold functions SHALL do nothing, so that
@@ -976,7 +985,8 @@ in the way of focus audio or my voice.
     during a fade-in or during a silence ramp that has not finished), THE recall flow SHALL
     wait 60 ms with a normal timer (`setTimeout`) before it calls getUserMedia, and SHALL NOT
     use the AudioContext clock for the wait. A second hold taken during the 50 ms ramp SHALL
-    also wait 60 ms, so getUserMedia is never called while Music is audible.
+    wait until 60 ms after the ramp started (only the time that remains, not a new 60 ms),
+    so getUserMedia is never called while Music is audible.
 30. IF Music is off, or is already silent, or no Music provider is present, THEN THE recall
     flow SHALL NOT wait, and SHALL call getUserMedia synchronously in the same call as
     `begin()`.
