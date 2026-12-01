@@ -617,14 +617,22 @@ result is always in [0, 60] and does not increase as `nowMs` increases.
 
 ### `audio/musicLoop.ts` (19.2 to 19.6)
 `generateMusicLoop(sampleRate): Float32Array` returns exactly `24 × sampleRate` mono
-samples. It is deterministic: it uses its own `lcg(MUSIC_SEED)` instance and never touches
+samples. `MUSIC_LOOP_RATE = 24000` is exported: the engine always generates the loop and
+creates its `AudioBuffer` at that rate, whatever `ctx.sampleRate` is, and the browser
+resamples it. A low rate keeps the first-click freeze short (the loop at 48 kHz blocked the
+page for about 640 ms and at 96 kHz for about 2400 ms). The generator is also fast: each note
+partial comes from the sine recurrence `next = 2 cos(w) × current − previous`, each note
+envelope decays by one multiplication per sample, and fixed values are computed before the
+loops. It is deterministic: it uses its own `lcg(MUSIC_SEED)` instance and never touches
 the focus loops' seeds (19.5). Every layer is rendered on a ring buffer of that length, so
 the loop wraps with no click or gap (19.6):
 - **Drone**: a few sine partials (for example 55, 82.5 and 110 Hz) whose frequencies are
   whole numbers of cycles per 24 s (55 Hz × 24 s = 1320 cycles), with a slow detune LFO
   that also has a whole number of cycles per loop.
 - **Wind**: white noise through a one-pole low-pass, with a slow amplitude LFO with a whole
-  number of cycles. Generate 24 s plus 1 extra second (`x`, length `N + M`, `N = 24 × rate`,
+  number of cycles. The smoothing value is `1 − exp(−2π × 154.3 / sampleRate)` (0.02 at
+  48 kHz), so the cutoff is the same at every rate, and the wind level is multiplied by
+  `sqrt(sampleRate / 48000)` so its loudness stays close to the 48 kHz sound. Generate 24 s plus 1 extra second (`x`, length `N + M`, `N = 24 × rate`,
   `M = 1 × rate`) of continuously filtered noise. The output `y` has exactly `N` samples:
   for `i` in `[0, M)`, `y[i] = x[i] × sin(π/2 × i/M) + x[N + i] × cos(π/2 × i/M)` (an
   equal-power crossfade from the extra second into the first second), and `y[i] = x[i]` for
@@ -666,7 +674,11 @@ can inject it.
   and safe if it is already closed) BEFORE it calls the factory, so there are never two open
   Music contexts. Turning Music off and on again therefore reuses one context.
 - **Graph**: looping `AudioBufferSourceNode` (`loop = true`) → `GainNode` → destination. The
-  buffer comes from `generateMusicLoop(ctx.sampleRate)` and is cached for the engine's life.
+  buffer is created at `MUSIC_LOOP_RATE` (24000 Hz, 24 s long) whatever `ctx.sampleRate` is. The
+  loop (`generateMusicLoop(MUSIC_LOOP_RATE)`) is generated only on the first `turnOn()`, never
+  on import or page load, and cached at module level, so every later `turnOn()` and every
+  engine reuses the same data. Each `AudioBuffer` gets a copy and the cached data is never
+  changed.
   A `GainNode` starts at gain 1, so `turnOn()` sets `gain.gain.value = 0` BEFORE it connects
   or starts the source. Each `turnOn()` that starts Music makes a new source (a source can
   start only once) and a new `GainNode` with its gain set to 0. An old `GainNode` is never
@@ -705,8 +717,11 @@ can inject it.
     the target falls to 0 (19.17).
   The engine applies a plan like this: for `fadeIn`, `cancelScheduledValues(now)`,
   `setValueAtTime(currentValue, now)`, `linearRampToValueAtTime(0.2, now + 2)`. For
-  `silence`, `cancelAndHoldAtTime(now)` if it exists (else `cancelScheduledValues(now)` and
-  `setValueAtTime(gain.value, now)`), then `linearRampToValueAtTime(0, now + 0.05)`. A fade-in
+  `silence`, in every browser: read `gain.value` and `ctx.currentTime` first, then
+  `cancelScheduledValues(now)`, `setValueAtTime(currentValue, now)` and
+  `linearRampToValueAtTime(0, now + 0.05)`, in that order. `cancelAndHoldAtTime` is not used:
+  when the fade-in has already finished it adds no event, so the ramp would start from the
+  end of the old fade-in and Chromium would drop the gain from 0.2 at once. A fade-in
   in progress is therefore cancelled at once by a hold, and the gain reaches exactly 0 within
   50 ms. After a release the fade-in starts again from the current value (0) over 2 s. When the
   target falls from above 0 to 0 (including during a fade-in) the engine also records
@@ -1159,7 +1174,9 @@ no animation style, the same rule as the Swing.
   that start exactly at a flash start and windows that cross the restart; the lamp dim
   window and either lightning flash never overlap. The counting rule is the approved
   definition in "Lamp post and lightning".
-- **Unit (Vitest), `musicLoop.ts`** (19.2 to 19.6): the length is exactly 24 × sampleRate;
+- **Unit (Vitest), `musicLoop.ts`** (19.2 to 19.6): the main tests run at `MUSIC_LOOP_RATE`
+  and the length is also checked at other rates; the wind RMS at 24 kHz is within 15% of
+  the wind RMS at 48 kHz; the length is exactly 24 × sampleRate;
   two calls return identical samples; every sample is finite; RMS is within a tolerance of
   0.18; the peak is below 0.88; the wrap is smooth (the jump between the last and first
   samples, and the RMS difference between the first and last 50 ms, are not larger than the
@@ -1168,7 +1185,12 @@ no animation style, the same rule as the Swing.
   exactly 24 s; every note and bell attack lasts at least 20 ms. The
   existing `focusAudio` tests stay as they are and must keep passing (19.7).
 - **Engine (Vitest, mocked `AudioContext` factory, task 22.1)** (19.2, 19.11 to 19.19,
-  19.36 to 19.39): no `AudioContext` exists before `turnOn()`; the gain value is 0 before the
+  19.36 to 19.39): no `AudioContext` exists and no loop is generated before `turnOn()`; the
+  `AudioBuffer` is 24 s long at 24000 Hz even when `ctx.sampleRate` is 48000 or 96000; a
+  second engine reuses the cached loop data and each buffer is a copy; the `AudioParam` mock
+  follows the spec for `cancelAndHoldAtTime`, a hold long after the fade-in has finished
+  fades from 0.2 over 50 ms (about 0.1 after 25 ms, exactly 0 after 50 ms) and the engine
+  never calls `cancelAndHoldAtTime`; the gain value is 0 before the
   source starts, including when Music is turned on during a hold, and a hold keeps it at
   exactly 0 with no fade-in scheduled; a new hold taken while `resume()` is pending keeps the
   Music silent when the source starts; the 50 ms silence and the 2 s fade-in are read from the

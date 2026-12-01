@@ -423,16 +423,24 @@ tokens), and loads no image files (16.22, 16.23).
     after task 21 and before task 18. It is frontend only and loads no image files, no audio
     files and no packages. Every subtask must leave `npm test`, `tsc -b` and `npm run build`
     passing.
-- [ ] 22.1 Music loop, engine and hold rules (no UI yet)
+- [x] 22.1 Music loop, engine and hold rules (no UI yet)
   - No UI in this subtask. Create `frontend/src/domain/music.ts` (pure target gain rule, hold
     tracking and `micWaitMs`, no I/O), `frontend/src/audio/musicLoop.ts` (original 24 s
-    haunted loop: drone, wind, music-box notes, faint bell; deterministic with its own seed;
+    haunted loop: drone, wind, music-box notes, faint bell; exports `MUSIC_LOOP_RATE = 24000`;
+    fast generation with a sine recurrence per note partial; the wind smoothing is
+    `1 - exp(-2 * PI * 154.3 / sampleRate)` with the level times `sqrt(sampleRate / 48000)`;
+    deterministic with its own seed;
     RMS like the focus beds; peak limit; wraps smoothly; every attack at least 20 ms; the wind
     is 24 s plus 1 extra second of filtered noise, crossfaded from the extra second into the
     first second, returned as exactly 24 s) and `frontend/src/audio/musicEngine.ts` as
     specified in design.md:
     - one engine; a context is created or resumed only inside `turnOn()`; fixed gain 0.2;
-      2 s fade-in; gain exactly 0 within 50 ms when a hold starts;
+      2 s fade-in; gain exactly 0 within 50 ms when a hold starts (read `gain.value` and
+      `currentTime`, then `cancelScheduledValues`, `setValueAtTime`, `linearRampToValueAtTime`;
+      never `cancelAndHoldAtTime`);
+    - the loop is generated at `MUSIC_LOOP_RATE` (24000 Hz, whatever `ctx.sampleRate` is), only
+      on the first `turnOn()`, cached at module level and shared by every engine; each
+      `AudioBuffer` gets a copy;
     - every `turnOn()` that starts Music creates a new source and a new `GainNode`, never
       reusing an old one (an unfinished fade could still be scheduled on it); `turnOff()`,
       `close()` and failures stop and disconnect the old source and disconnect the old
@@ -467,10 +475,16 @@ tokens), and loads no image files (16.22, 16.23).
     bounded and does not increase.** The result is always 0 to 60 and never increases as time
     passes; it is 0 when silent, off or without a provider, 60 ms when audible, and only the
     remaining time during a ramp.
-  - Unit tests (`musicLoop.ts`): exact length (24 × sample rate), identical output on two
-    calls, all samples finite, RMS within tolerance of the focus beds, peak below the limit,
-    smooth wrap (including the wind crossfade), every attack at least 20 ms.
-  - Engine tests with a mocked `AudioContext`: no context before `turnOn()`; gain starts at 0,
+  - Unit tests (`musicLoop.ts`, main tests at `MUSIC_LOOP_RATE`): exact length (24 × sample
+    rate, also at other rates), identical output on two calls, all samples finite, RMS within
+    tolerance of the focus beds, peak below the limit, smooth wrap (including the wind
+    crossfade and the RMS difference between the first and last 50 ms), wind RMS at 24 kHz
+    within 15% of 48 kHz, every attack at least 20 ms.
+  - Engine tests with a mocked `AudioContext` (its `AudioParam` mock follows the spec for
+    `cancelAndHoldAtTime`): no context and no loop before `turnOn()`; the buffer is 24 s at
+    24000 Hz when `ctx.sampleRate` is 48000 or 96000; a second engine reuses the cached loop;
+    a hold long after the fade-in has finished fades over 50 ms and `cancelAndHoldAtTime` is
+    never called; gain starts at 0,
     including when Music is turned on during a hold; the 50 ms silence and the 2 s fade-in
     read from the gain automation; a hold interrupts a fade-in; a new hold taken while
     `resume()` is pending keeps the Music silent; overlapping holds; off and on again reuses
