@@ -9,7 +9,11 @@ import {
   SWING_GHOST_CYCLE_SEC,
   SWING_GHOST_MAX_OPACITY,
   SWING_MIN_WIDTH,
+  NIGHT_SKY_CYCLE_SEC,
   TREE_OUTLINE_MAX_OPACITY,
+  keyframesToCss,
+  lampHaloDiameter,
+  nightSkyKeyframes,
   nightSkyMotion,
   swingCssDurationSec,
   swingEnabled,
@@ -41,7 +45,44 @@ const NIGHT_CSS = `
 .ns-anim-halo { animation-name: ns-halo; animation-timing-function: ease-in-out; animation-iteration-count: infinite; }
 .ns-anim-light { animation-name: ns-flicker; animation-timing-function: step-end; animation-iteration-count: infinite; }
 .ns-anim-fog { animation-name: ns-fog; animation-timing-function: ease-in-out; animation-iteration-count: infinite; animation-direction: alternate; }
+${keyframesToCss("ns-lamp", nightSkyKeyframes().lamp)}
+.ns-anim-lamp { animation-name: ns-lamp; animation-timing-function: linear; animation-iteration-count: infinite; }
 `;
+
+/** Lamp post position in the Right tree viewBox (unmirrored), under the large branch. */
+const LAMP = { x: 40, headY: 294, topY: 300 };
+
+/** Lamp post, Lamp light and fixed-size halo (17.28 to 17.35). Only `opacity` animates. */
+function LampScene({ animate, haloDiameter }: { animate: boolean; haloDiameter: number }) {
+  return (
+    <g data-testid="night-sky-lamp" aria-hidden="true" pointerEvents="none">
+      <path
+        data-testid="night-sky-lamp-post"
+        d={`M${LAMP.x - 3} 520 L${LAMP.x - 1.5} ${LAMP.topY + 4} L${LAMP.x - 4} ${LAMP.topY} L${LAMP.x + 4} ${LAMP.topY} L${LAMP.x + 1.5} ${LAMP.topY + 4} L${LAMP.x + 3} 520 Z`}
+        className="fill-plum-950 stroke-condition-haunted"
+        strokeWidth={1}
+        strokeOpacity={TREE_OUTLINE_MAX_OPACITY}
+        vectorEffect="non-scaling-stroke"
+        strokeLinejoin="round"
+      />
+      <g
+        data-testid="night-sky-lamp-glow"
+        className={animate ? "ns-anim-lamp" : undefined}
+        style={animate ? { animationDuration: `${NIGHT_SKY_CYCLE_SEC}s` } : undefined}
+      >
+        <circle
+          data-testid="night-sky-lamp-halo"
+          cx={LAMP.x}
+          cy={LAMP.headY}
+          r={haloDiameter / 2}
+          className="fill-condition-worn"
+          opacity="0.25"
+        />
+        <circle data-testid="night-sky-lamp-light" cx={LAMP.x} cy={LAMP.headY} r="3" className="fill-condition-worn" />
+      </g>
+    </g>
+  );
+}
 
 /** Grave lights: x, y, radius, flicker offset (s), colour class. */
 const LIGHTS: ReadonlyArray<{ x: number; y: number; r: number; delay: number; cls: string }> = [
@@ -338,6 +379,7 @@ export default function NightSky() {
               <g transform="translate(128 0) scale(-1 1)">
                 <TreeShape outline />
               </g>
+              {showSwing && <LampScene animate={animate} haloDiameter={lampHaloDiameter(height)} />}
             </svg>
           </>
         )}

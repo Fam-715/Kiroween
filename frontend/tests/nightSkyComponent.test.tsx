@@ -143,7 +143,7 @@ describe("NightSky trees, Swing and Swing ghost (task 21.3)", () => {
     const left = screen.getByTestId("night-sky-tree-left");
     const right = screen.getByTestId("night-sky-tree-right");
     for (const svg of [left, right]) {
-      const paths = svg.querySelectorAll("path.fill-plum-950");
+      const paths = svg.querySelectorAll("path.fill-plum-950:not([data-testid])");
       expect(paths).toHaveLength(1);
       expect((paths[0].getAttribute("d")!.match(/M/g) ?? []).length).toBe(1);
       expect(paths[0].getAttribute("d")!.trim().endsWith("Z")).toBe(true);
@@ -203,6 +203,52 @@ describe("NightSky trees, Swing and Swing ghost (task 21.3)", () => {
     expect(screen.getByTestId("night-sky-swing")).toBeInTheDocument();
     expect(screen.queryByTestId("night-sky-swing-ghost")).toBeNull();
     for (const el of [root, ...Array.from(root.querySelectorAll("*"))]) {
+      expect(el.getAttribute("class") ?? "").not.toMatch(/ns-anim/);
+      expect(el.getAttribute("style") ?? "").not.toMatch(/animation/);
+    }
+  });
+});
+
+describe("NightSky Lamp post and Lamp light (task 22.3)", () => {
+  const originalHeight = window.innerHeight;
+  function setViewport(width: number, height: number, reduced = false) {
+    mockMedia({ width, reduced });
+    Object.defineProperty(window, "innerHeight", { configurable: true, writable: true, value: height });
+  }
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia;
+    Object.defineProperty(window, "innerHeight", { configurable: true, writable: true, value: originalHeight });
+  });
+
+  it("at 1440x900 draws post, light and halo in the Right tree SVG with a 40s animation", () => {
+    setViewport(1440, 900);
+    render(<NightSky />);
+    const right = screen.getByTestId("night-sky-tree-right");
+    expect(right).toContainElement(screen.getByTestId("night-sky-lamp-post"));
+    expect(right).toContainElement(screen.getByTestId("night-sky-lamp-light"));
+    expect(right).toContainElement(screen.getByTestId("night-sky-lamp-halo"));
+    expect(screen.getByTestId("night-sky-lamp")).toHaveAttribute("aria-hidden", "true");
+    const glow = screen.getByTestId("night-sky-lamp-glow");
+    expect(glow.style.animationDuration).toBe("40s");
+    expect(glow.getAttribute("class")).toMatch(/ns-anim-lamp/);
+  });
+
+  it.each([
+    [1440, 200],
+    [1024, 768],
+    [480, 800],
+  ])("at %ix%i draws no lamp", (w, h) => {
+    setViewport(w, h);
+    render(<NightSky />);
+    expect(screen.queryByTestId("night-sky-lamp")).toBeNull();
+  });
+
+  it("with reduced motion draws a steady lamp with no animation class or style", () => {
+    setViewport(1440, 900, true);
+    render(<NightSky />);
+    const lamp = screen.getByTestId("night-sky-lamp");
+    expect(lamp).toBeInTheDocument();
+    for (const el of [lamp, ...Array.from(lamp.querySelectorAll("*"))]) {
       expect(el.getAttribute("class") ?? "").not.toMatch(/ns-anim/);
       expect(el.getAttribute("style") ?? "").not.toMatch(/animation/);
     }

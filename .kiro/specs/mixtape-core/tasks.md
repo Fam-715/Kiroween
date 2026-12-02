@@ -555,7 +555,7 @@ tokens), and loads no image files (16.22, 16.23).
     - Loop restart at about 24 s: listened for about 60 seconds, seamless, no click and no gap.
     - Not checked: the Demo time warp badge was not tested.
   - _Requirements: 19.8, 19.9, 19.10, 19.11, 19.12, 19.13, 19.14, 19.15, 19.16, 19.17, 19.18, 19.19, 19.20, 19.21, 19.22, 19.23, 19.24, 19.25, 19.26, 19.27, 19.29, 19.30, 19.31, 19.32, 19.33, 19.34, 19.35, 19.40, 19.41_
-- [ ] 22.3 Lamp post, Lamp light and timing (Requirement 17.28 to 17.36 and 17.41 to 17.44; 17.41 and 17.43 for the lamp only)
+- [x] 22.3 Lamp post, Lamp light and timing (Requirement 17.28 to 17.36 and 17.41 to 17.44; 17.41 and 17.43 for the lamp only)
   - In `frontend/src/domain/nightSky.ts` add `NIGHT_SKY_CYCLE_SEC` (40), the lamp constants,
     `FLASH_EPS`, `lampBrightness(tSec, width, height, reducedMotion)`,
     `lampHaloDiameter(viewportHeight)`, and the lamp-only `flashIntervals`, `flashStarts` and
@@ -588,6 +588,17 @@ tokens), and loads no image files (16.22, 16.23).
   - Browser checks (manual, results recorded in the task notes): at 1280x720, 1440x900 and
     1920x1080, and with reduced motion. The lamp must be easy to see and must not touch the
     tree.
+  - Task notes: checked by Tan Jia Ying on 2026-12-02, in Chrome, with the frontend running
+    locally.
+    - Code and tests are done: `tests/nightSkyLamp.test.ts` and the new lamp cases in
+      `tests/nightSkyComponent.test.tsx`. The six-dips check is a fine-sampled unit test, not
+      a fast-check property.
+    - Browser checks (manual) at 1280x720, 1440x900 and 1920x1080: the lamp is easy to see
+      and does not touch the tree. At 1440x900 the light flickered in the 18 to 20 s window
+      of the 40 s cycle and stayed steady the rest of the time.
+    - Reduced motion (DevTools emulation): the lamp is drawn steady, with no flicker.
+    - Not checked: the exact post position by eye at x=40, y=300 to 520 in the viewBox,
+      beyond the visual check above.
   - _Requirements: 17.16, 17.17, 17.18, 17.20, 17.28, 17.29, 17.30, 17.31, 17.32, 17.33, 17.34, 17.35, 17.36, 17.41, 17.42, 17.43, 17.44_
 - [ ] 22.4 Lightning bolts and flash safety (Requirement 17.37 to 17.43; depends on 22.3)
   - In `frontend/src/domain/nightSky.ts` add the lightning constants and `lightningOpacity(side,

@@ -666,6 +666,18 @@
         "chatSessionId": "sess_73444ab6-d027-4c4d-bdfd-3e3c8ccb6968",
         "timestamp": 1796197122321
       }
+    ],
+    "22.3 Lamp post, Lamp light and timing (Requirement 17.28 to 17.36 and 17.41 to 17.44; 17.41 and 17.43 for the lamp only)": [
+      {
+        "executionId": "0b8b3aba-5ed1-4303-944e-9063bcc2bcf5",
+        "chatSessionId": "sess_7bff1f6f-d053-469b-a7d5-7ab3911112ca",
+        "timestamp": 1796216643755
+      },
+      {
+        "executionId": "0b8b3aba-5ed1-4303-944e-9063bcc2bcf5",
+        "chatSessionId": "sess_7bff1f6f-d053-469b-a7d5-7ab3911112ca",
+        "timestamp": 1796217382606
+      }
     ]
   }
 }
