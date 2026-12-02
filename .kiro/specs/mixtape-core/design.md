@@ -617,15 +617,27 @@ result is always in [0, 60] and does not increase as `nowMs` increases.
 
 ### `audio/musicLoop.ts` (19.2 to 19.6)
 `generateMusicLoop(sampleRate): Float32Array` returns exactly `24 × sampleRate` mono
-samples. It is deterministic: it uses its own `lcg(MUSIC_SEED)` instance and never touches
+samples. `MUSIC_LOOP_RATE = 24000` is exported: the engine always generates the loop and
+creates its `AudioBuffer` at that rate, whatever `ctx.sampleRate` is, and the browser
+resamples it. A low rate keeps the first-click freeze short (the loop at 48 kHz blocked the
+page for about 640 ms and at 96 kHz for about 2400 ms). The generator is also fast: each note
+partial comes from the sine recurrence `next = 2 cos(w) × current − previous`, each note
+envelope decays by one multiplication per sample, and fixed values are computed before the
+loops. It is deterministic: it uses its own `lcg(MUSIC_SEED)` instance and never touches
 the focus loops' seeds (19.5). Every layer is rendered on a ring buffer of that length, so
 the loop wraps with no click or gap (19.6):
 - **Drone**: a few sine partials (for example 55, 82.5 and 110 Hz) whose frequencies are
   whole numbers of cycles per 24 s (55 Hz × 24 s = 1320 cycles), with a slow detune LFO
   that also has a whole number of cycles per loop.
 - **Wind**: white noise through a one-pole low-pass, with a slow amplitude LFO with a whole
-  number of cycles. The noise is made seamless by a circular crossfade: the last 1 s is
-  blended into the first 1 s.
+  number of cycles. The smoothing value is `1 − exp(−2π × 154.3 / sampleRate)` (0.02 at
+  48 kHz), so the cutoff is the same at every rate, and the wind level is multiplied by
+  `sqrt(sampleRate / 48000)` so its loudness stays close to the 48 kHz sound. Generate 24 s plus 1 extra second (`x`, length `N + M`, `N = 24 × rate`,
+  `M = 1 × rate`) of continuously filtered noise. The output `y` has exactly `N` samples:
+  for `i` in `[0, M)`, `y[i] = x[i] × sin(π/2 × i/M) + x[N + i] × cos(π/2 × i/M)` (an
+  equal-power crossfade from the extra second into the first second), and `y[i] = x[i]` for
+  `i` in `[M, N)`. Then `y[N − 1] = x[N − 1]` and `y[0] = x[N]` is the very next filtered
+  sample, so the last sample leads smoothly into the first.
 - **Music-box notes**: an original sparse melody, a fixed seeded schedule over a small
   minor-pentatonic set. Each note has a raised-cosine attack of at least
   `MUSIC_ATTACK_MIN_SEC` (use 30 ms) and an exponential decay tail (cut where it is below
@@ -646,29 +658,56 @@ Shared helpers (19.7): `lcg` and the normalise-and-limit step may be exported fr
 `focusAudio` tests must keep passing unchanged. If that cannot be shown, `musicLoop.ts`
 keeps its own small copies.
 
-### `audio/musicEngine.ts` (19.2, 19.11 to 19.17)
+### `audio/musicEngine.ts` (19.2, 19.11 to 19.17, 19.36 to 19.39)
 `createMusicEngine(factory: () => AudioContext)` returns the one Music engine:
 `{ turnOn(): boolean, turnOff(): void, applyTarget(target: number): void, close(): void,
 getStatus(): "off" | "on" | "failed", subscribe(fn), isAudible(): boolean,
 silentDeadlineMs(): number | null }`. An optional second argument `nowMs: () => number`
 (default `() => performance.now()`) is the wall clock used for the microphone wait, so tests
 can inject it.
-- **Context creation (19.11)**: the factory is called only inside `turnOn()`, which the
-  button's click handler calls synchronously, together with `ctx.resume()`. The engine never
-  creates or resumes the context at construction, on page load, in an effect or on any
-  other click.
+- **Context creation and reuse (19.11, 19.12)**: the engine creates or resumes a context
+  only inside `turnOn()`, which the button's click handler calls synchronously, together with
+  `ctx.resume()`. It never does so at construction, on page load, in an effect or on any
+  other click. `turnOn()` reuses the engine's open context (one that is not closed and has
+  not failed). It calls the factory only if there is no open context. If the existing context
+  cannot be reused (it is closed, or it failed), the engine closes it (guarded by `closing`,
+  and safe if it is already closed) BEFORE it calls the factory, so there are never two open
+  Music contexts. Turning Music off and on again therefore reuses one context.
 - **Graph**: looping `AudioBufferSourceNode` (`loop = true`) → `GainNode` → destination. The
-  buffer comes from `generateMusicLoop(ctx.sampleRate)` and is cached for the engine's life.
+  buffer is created at `MUSIC_LOOP_RATE` (24000 Hz, 24 s long) whatever `ctx.sampleRate` is. The
+  loop (`generateMusicLoop(MUSIC_LOOP_RATE)`) is generated only on the first `turnOn()`, never
+  on import or page load, and cached at module level, so every later `turnOn()` and every
+  engine reuses the same data. Each `AudioBuffer` gets a copy and the cached data is never
+  changed.
+  A `GainNode` starts at gain 1, so `turnOn()` sets `gain.gain.value = 0` BEFORE it connects
+  or starts the source. Each `turnOn()` that starts Music makes a new source (a source can
+  start only once) and a new `GainNode` with its gain set to 0. An old `GainNode` is never
+  reused, because an unfinished fade could still be scheduled on it. `turnOff()`, `close()`
+  and every failure stop and disconnect the old source and disconnect the old `GainNode`.
+  The engine only changes the gain of the current `GainNode`.
 - **`turnOn()` and the turn-on token (19.11, 19.36 to 19.38)**: `turnOn()` runs in the
-  click. It increments `turnOnToken`, calls the factory, builds the graph (looping source
-  created but not started, gain node, destination) and calls `ctx.resume()` in the same call.
-  Status is `on` at once. The source is started only in the `resume()` callback, and only if
-  `token === turnOnToken` and the status is still `on`. `turnOff()` and `close()` also
-  increment the token, so a `resume()` that resolves late, after the user turned Music off,
-  never starts the source (19.38). After a successful start the engine calls
-  `applyTarget(targetGain(state))`. While a hold is active the source runs at gain 0, so
-  nothing is audible and no fade-in is scheduled (19.18); the context exists already because
-  a later release is not a click. `turnOff()` stops and disconnects the source (19.13).
+  click. If Music is already on, it returns at once and does not start a second source.
+  Otherwise it increments `turnOnToken`, sets `hasRun` to `false` and the last applied gain
+  target to 0, gets the context (reuse or factory, above), builds the graph (looping source
+  created but not started, gain at 0, destination), adds a `statechange` listener for this
+  turn-on, and calls `ctx.resume()` in the same call. If the context is already `running`,
+  `hasRun` becomes `true` at once. Status is `on` at once. The source is started only in the
+  `resume()` callback, and only if `token === turnOnToken`, the context is still the engine's
+  current context and the status is still `on`. Late `resume()` results from an older
+  turn-on attempt or an old context, including rejections, are ignored. `turnOff()` and
+  `close()` also increment the token, so a `resume()` that resolves late, after the user
+  turned Music off, never starts the source (19.38).
+- **Target before the source starts**: `applyTarget(target)` always stores `target` as the
+  latest target. While the source has not started it does nothing else and schedules
+  nothing. When the source starts, the engine uses the latest stored target: if it is 0.2,
+  it starts the 2 s fade-in from 0; if it is 0 (a hold is active), the gain stays at exactly 0
+  with nothing scheduled and no fade-in (19.18). A hold taken while `resume()` is pending
+  therefore keeps the Music silent. The context exists already, because a later release is
+  not a click. After the source starts, `applyTarget` uses the gain plan below.
+  `turnOff()` stops and disconnects the source (19.13). It does NOT suspend or close the
+  context. `turnOn()` and `turnOff()` each reset the last applied gain target to 0 (the
+  stored latest target is kept, and the provider calls `applyTarget(targetGain(next))` right
+  after each of them).
 - **Gain plan** (pure helper, testable): `gainPlan(prevTarget, nextTarget, now,
   currentValue)` returns one of:
   - `{kind: "none"}` when `prevTarget === nextTarget`;
@@ -678,8 +717,11 @@ can inject it.
     the target falls to 0 (19.17).
   The engine applies a plan like this: for `fadeIn`, `cancelScheduledValues(now)`,
   `setValueAtTime(currentValue, now)`, `linearRampToValueAtTime(0.2, now + 2)`. For
-  `silence`, `cancelAndHoldAtTime(now)` if it exists (else `cancelScheduledValues(now)` and
-  `setValueAtTime(gain.value, now)`), then `linearRampToValueAtTime(0, now + 0.05)`. A fade-in
+  `silence`, in every browser: read `gain.value` and `ctx.currentTime` first, then
+  `cancelScheduledValues(now)`, `setValueAtTime(currentValue, now)` and
+  `linearRampToValueAtTime(0, now + 0.05)`, in that order. `cancelAndHoldAtTime` is not used:
+  when the fade-in has already finished it adds no event, so the ramp would start from the
+  end of the old fade-in and Chromium would drop the gain from 0.2 at once. A fade-in
   in progress is therefore cancelled at once by a hold, and the gain reaches exactly 0 within
   50 ms. After a release the fade-in starts again from the current value (0) over 2 s. When the
   target falls from above 0 to 0 (including during a fade-in) the engine also records
@@ -687,29 +729,47 @@ can inject it.
   `AudioContext.currentTime`. It resets `silentDeadlineMs` to `null` when the target rises
   again or Music is turned off. `isAudible()` is true when the status is `on`, the source has
   started and the last applied target is above 0.
-- **Failure (19.15, 19.37)**: if the factory, `createBuffer` or `start` throws, or `resume()`
-  rejects, the engine stops the source, sets status `failed` and reports Music off
+- **Failure (19.15, 19.37)**: if the factory, `createBuffer` or `start` throws, or a current
+  `resume()` rejects, the engine stops the source, sets status `failed` and reports Music off
   (`aria-pressed=false`). It notifies subscribers, and the provider then dispatches
   `setOn(false)`, so Music stays off until the next click on the Music button. No exception
   escapes, and the rest of the app keeps working.
 - **Context state (19.36, 19.37, 19.39)**: a fresh `AudioContext` may report "suspended"
   before it has ever run, and that state alone never turns Music off. The engine keeps a
-  `hasRun` flag, set when `resume()` resolves or a `statechange` reports `running`. A
-  `statechange` to anything but `running` after `hasRun` is true (`suspended`,
-  `interrupted`, `closed`) stops the source, sets status `failed` and reports Music off until
-  the next click. Before `hasRun`, state changes are ignored (only a `resume()` rejection
-  fails). The handler also returns at once while the engine's own cleanup runs: a `closing`
-  flag is set before `source.stop()`, `ctx.suspend()` and `ctx.close()` and cleared
-  afterwards, and events are ignored whenever the status is not `on`. Resuming still happens
-  only inside a click (19.11).
-- `close()` increments the token, sets `closing`, stops the source and closes the context
-  (19.14).
+  `hasRun` flag. `turnOn()` resets it to `false` on every call, then sets it to `true` if the
+  context is already `running`; it is also set to `true` once `resume()` resolves or a
+  `statechange` reports `running`. A `statechange` to anything but `running` after `hasRun`
+  is true (`suspended`, `interrupted`, `closed`) stops the source, sets status `failed` and
+  reports Music off until the next click. The provider also dispatches `setOn(false)` for
+  this, so releasing a hold can never restart Music. Before `hasRun`, state changes are
+  ignored (only a `resume()` rejection fails). Late `resume()` results (resolve or reject)
+  and late `statechange` events from an older turn-on attempt or an old context are ignored:
+  each handler captures its token and its context and returns unless both are still current.
+  The handler also returns at once while the engine's own cleanup runs: a `closing` flag is
+  set before `source.stop()` and `ctx.close()` and cleared afterwards, and events are ignored
+  whenever the status is not `on`. `turnOff()` does not suspend or close the context, so it
+  causes no state change. Resuming still happens only inside a click (19.11).
+- **`close()` and StrictMode (19.12, 19.14)**: `close()` increments the token, sets
+  `closing`, removes the `statechange` listener, stops and disconnects the source, closes
+  the context only if it is open, drops its reference to it, sets status `off`, and clears
+  `closing`. It is safe to call more than once. It does not disable the engine: it keeps its
+  subscribers, and a later `turnOn()` (a click after `close()`) creates a new context, because
+  none is open. The app uses React StrictMode, which in development mounts, unmounts and
+  mounts again, so `close()` runs once before the click that first turns Music on, and that
+  click must still work. There is never a second open Music context, because `close()`
+  closes the old one before a new one can be made.
 
 ### React: `components/MusicProvider/index.tsx` (19.9, 19.12, 19.27)
 - `MusicProvider` is rendered once above the routes (wrapping `Layout` and its `<Routes>` in
   `App`/`main.tsx`), so a route change never remounts it and there is never a second Music
   engine (19.12). It creates the engine lazily in a `useRef` (not in an effect). The context
-  is created only by a click (19.11). Its unmount effect calls `engine.close()` (19.14).
+  is created only by a click (19.11). One effect subscribes to the engine and returns a
+  cleanup that unsubscribes and calls `engine.close()` (19.14). Under StrictMode the effect
+  runs, cleans up and runs again, so the subscription is made again in the setup of the
+  second run and keeps working after `close()`. The cleanup also resets the provider's
+  `MusicState` to `on: false` with no stale hold keys from the closed run, so the state
+  matches the closed engine. A real unmount and remount creates a new provider with a new
+  engine and `initialMusicState`, so Music starts off (19.8).
 - The provider keeps the `MusicState` in a ref and applies each action synchronously: it runs
   `musicReduce`, then calls `engine.applyTarget(targetGain(next))`, then updates React state
   for rendering. Holds therefore take effect in the same call stack as the click or the
@@ -723,8 +783,11 @@ can inject it.
   `audibleNow = engine.isAudible()`, `musicReduce(addHold)`, `engine.applyTarget(0)`, then
   `waitMs = micWaitMs(audibleNow, engine.silentDeadlineMs(), nowMs())` (19.29, 19.30).
   `useMusicHold(active: boolean)` acquires in a layout effect while `active` is true and
-  releases in its cleanup (19.25). When the engine reports `off` or `failed` on its own (19.37),
-  the provider dispatches `setOn(false)`.
+  releases in its cleanup (19.25). The holders release their own holds, not the engine. When
+  the engine reports `off` or `failed` on its own (19.37), including when its context stops
+  running after it has been running, the provider dispatches `setOn(false)`, so releasing a
+  hold can never restart Music. The click handler's toggle calls `engine.turnOn()` or
+  `engine.turnOff()`, applies `setOn`, and then calls `engine.applyTarget(targetGain(next))`.
 - Without a provider, `useMusic()` returns off with a no-op `toggle`, `useMusicHold` does
   nothing and `acquire` returns `{ release: noop, waitMs: 0 }` (19.27, 19.30), so existing
   tests are unchanged.
@@ -737,10 +800,10 @@ order is `NavLinks`, `MusicButton`, `SettingsPanel`: Settings stays last, at the
 the header content, so its open menu (`absolute right-0 top-12 min-w-64`) stays fully on
 screen at 360 px (19.9). The Music button has the same size and border style as the Settings
 button: `h-10 w-10 shrink-0`. It is icon only: an inline SVG (speaker with waves when on,
-speaker with a slash when off, so the state shows by shape and not by colour alone), an
-`aria-label` ("Turn music on" / "Turn music off"), `aria-pressed`, a `title` with the same
-text, a visible focus ring and keyboard reach. 19.9 requires no visible state text, so none
-is shown. `onClick` calls `turnOn()` or `turnOff()` synchronously. A `failed` engine shows
+speaker with a slash when off, so the state shows by shape and not by colour alone), the same
+`aria-label="Background music"` in both states, `aria-pressed` true when Music is on and false
+when off, a `title` of "Music on" or "Music off", a visible focus ring and keyboard reach.
+There is no visible text. `onClick` calls `turnOn()` or `turnOff()` synchronously. A `failed` engine shows
 Music off.
 
 Layout rules (19.10), starting from the current markup (header row `flex max-w-5xl
@@ -773,8 +836,9 @@ Every hold uses a distinct id, is idempotent on release, and is a no-op without 
    and flipping leaves the boolean true, so no cleanup runs and no new hold is taken. The
    cleanup releases when the boolean turns false (`stopped`, `finished`, `idle`) and on
    unmount. The hold starts in the same commit as the PLAY status change, before paint, and an
-   overlap of up to 50 ms with the focus sound (the silence ramp) is allowed. After release,
-   focus audio follows its own rules.
+   overlap of up to 50 ms with the focus sound (the silence ramp) is allowed. Focus audio
+   follows Requirement 10 at all times, including while the player holds the Music. Taking or
+   releasing a Music hold never starts, stops or changes focus audio.
 2. **RecallPanel and `useRecall` (19.21, 19.22, 19.29 to 19.35)**: one hold per REC
    attempt, taken in `begin()` of `frontend/src/hooks/useRecall.ts`. The existing statuses
    (`idle`, `notice`, `starting`, `recording`, `stopped`) do not change, and no new status is
@@ -847,11 +911,14 @@ Every hold uses a distinct id, is idempotent on release, and is a no-op without 
      `!mounted.current` early return (after `handle.stop()`) and the `ended` early return.
      The `onEnded` callback also calls `releaseHold(attempt)` (idempotent). Only the closure
      of its own attempt is ever released.
-   - Unmount while loading: the row is gone, but the `getRecording` / `playRecording` promise
-     settles later. The `!mounted.current` branch stops the handle and the `finally` releases
-     that attempt's hold from the module map, so the hold is not leaked. The unmount effect
-     still calls `stopActive()` when the row owns the active playback, which releases that
-     attempt's hold.
+   - Unmount while loading (19.23): the row is gone, but the `getRecording` /
+     `playRecording` promise settles later. The hold is kept until loading has settled and any
+     playback handle has been stopped: the `!mounted.current` branch stops the handle first,
+     and only then the `finally` releases that attempt's hold from the module map, so the hold
+     is neither leaked nor released early.
+   - Unmount during playback (19.23): the unmount effect calls `stopActive()` when the row owns
+     the active playback. It stops the playback first (`a.handle.stop()`) and then releases
+     that attempt's hold.
    - Two rows loading at once: each has its own attempt hold from its own press. They finish
      in either order. The existing rule that the last row to finish starts playing and calls
      `stopActive()` on the other is unchanged, and each attempt releases only its own hold, so
@@ -865,18 +932,21 @@ The app has several `AudioContext`s (focus audio, decayed playback, recording an
 "One Music engine" (19.12) means one Music engine and one Music context; it does not limit
 the others.
 
-## Lamp post and lightning (Requirement 17.28 to 17.42)
+## Lamp post and lightning (Requirement 17.28 to 17.44)
 
 Both effects are frontend only and decorative. They are approved exceptions to the product
 rule that the horror reflects app state, with the same status as the Swing ghost (17.24,
 17.35). They show and imply nothing about any tape.
 
-**Separability**: the Lamp post and Lamp light (17.28 to 17.36, 17.42) are task 22.3. The
-Lightning bolts (17.37 to 17.41) are task 22.4, and can be removed as a group without
-touching the Lamp (17.28 to 17.31) or the Music (Requirement 19). To keep this true,
-`nightSkyKeyframes()` is built in two parts. In 22.3 it returns the lamp only (`{ lamp }`),
-and it works without any lightning code or constants. Task 22.4 extends it to also return
-`leftBolt` and `rightBolt`. Only the Lamp light and Lightning bolts share the 40 s Night sky
+**Separability**: task 22.3 builds the Lamp post, the Lamp light, `lampHaloDiameter` and the
+lamp-only timing and flash-safety code: `nightSkyKeyframes()` (lamp only), `flashIntervals`,
+`flashStarts`, `flashCount` and `FLASH_EPS`. All of these must work without any lightning
+code or constants. Criteria 17.41 and 17.43 always apply, and without lightning they cover
+the Lamp light only. Task 22.4 (the Lightning bolts, 17.37 to 17.40 and the lightning parts
+of other criteria) extends the same keyframes and flash-safety code to cover both effects,
+and can be removed without touching the Lamp or the Music (Requirement 19). In 22.3
+`nightSkyKeyframes()` returns `{ lamp }`; task 22.4 extends it to also return `leftBolt` and
+`rightBolt`. Only the Lamp light and Lightning bolts share the 40 s Night sky
 cycle and start together (17.32). The Moon halo, Fog layer, Grave lights, Swing and Swing
 ghost keep their own timing.
 
@@ -898,8 +968,10 @@ export const FLASH_EPS = 1e-12;                 // 17.43, edge tolerance for fla
 export const TREE_VIEWBOX_HEIGHT = 520;         // 17.30, tall narrow viewBox (128 x 520)
 export const LAMP_HALO_MAX_VB = 16;             // 17.30, halo diameter cap in viewBox units
 ```
-(`LAMP_HALO_MAX_PX = 80` is the 17.30 cap on screen. The lightning constants and
-`LIGHTNING_*` functions belong to task 22.4, the rest to task 22.3.)
+(`LAMP_HALO_MAX_PX = 80` is the 17.30 cap on screen. The `LIGHTNING_*` constants and
+`lightningOpacity` belong to task 22.4. Everything else, including `FLASH_EPS`,
+`flashIntervals`, `flashStarts` and `flashCount`, is built in task 22.3 for the lamp only,
+and task 22.4 extends it with both bolts.)
 - `lampBrightness(tSec, width, height, reducedMotion): number`. It returns 0 when the lamp is
   not drawn (`!swingEnabled(width, height)`, 17.28). Otherwise it returns 1 with reduced
   motion (17.42) and outside 18 s to 20 s of the cycle (`tSec` is taken modulo 40). Inside
@@ -917,16 +989,18 @@ export const LAMP_HALO_MAX_VB = 16;             // 17.30, halo diameter cap in v
 - `lightningOpacity(side, tSec, width, height, reducedMotion): number`. It is 0 when
   `!swingEnabled`, or with reduced motion (17.42), or outside the side's strike window.
   From the strike time it rises linearly to 0.6 over 0.1 s and then falls linearly to 0 over
-  0.5 s, one flash with no second flicker (17.39). The left strike is at 12 s and the right
-  at 28 s (17.38).
+  0.5 s, one flash with no second flicker (17.39). The left strike starts at 12 s and the
+  right at 28 s (17.38), so the peak of 0.6 is at 12.1 s (left) and 28.1 s (right), and the
+  opacity is 0 again at 12.6 s and 28.6 s.
 - `flashIntervals(width, height, reducedMotion): readonly { start: number; end: number;
   kind: "lamp" | "lightning" }[]`. Lamp flash k (k = 0 to 5) starts at `LAMP_DIM_START_SEC +
   k × LAMP_DIP_SEC` and ends at `start + LAMP_DIP_SEC`, when the lamp is fully bright again.
-  A lightning flash starts at its strike time (12 or 28) and ends at `start +
-  LIGHTNING_RISE_SEC + LIGHTNING_FADE_SEC` (0.6 s later). The list is empty when nothing is
-  drawn (`!swingEnabled`) or with reduced motion (17.42). Lamp flashes only exist when the
-  lamp is drawn, and lightning flashes only exist when the bolts are drawn and motion is
-  allowed (while lightning is dropped, only the lamp flashes remain).
+  In task 22.3 the list holds the lamp flashes only. Task 22.4 adds the lightning flashes:
+  one starts at its strike time (12 or 28) and ends at `start + LIGHTNING_RISE_SEC +
+  LIGHTNING_FADE_SEC` (0.6 s later). The list is empty when nothing is drawn
+  (`!swingEnabled`) or with reduced motion (17.42). Lamp flashes only exist when the lamp is
+  drawn, and lightning flashes only exist when the bolts are drawn and motion is allowed
+  (while lightning is not built, only the lamp flashes remain).
 - `flashStarts(width, height, reducedMotion): readonly number[]` returns the `start` of every
   item of `flashIntervals` (17.43).
 - `flashCount(width, height, reducedMotion, windowStartSec): number` counts the flashes whose
@@ -936,14 +1010,15 @@ export const LAMP_HALO_MAX_VB = 16;             // 17.30, halo diameter cap in v
   over the Lamp light and Lightning bolts together, and is at most 3. It does NOT cover the
   Grave lights or any other animation, and the design makes no claim about the whole page.
   Reference for tests: in thirds of a second the lamp starts are the integers `54 + k` (k = 0
-  to 5), the lightning starts are 36 and 84, and the cycle is 120 thirds, so the reference
+  to 5), the lightning starts (task 22.4 only) are 36 and 84, and the cycle is 120 thirds, so the reference
   count for a window starting at an integer `w3` (thirds) is the number of starts `s3` with
   `((s3 − w3) mod 120 + 120) mod 120 < 3`.
   Arithmetic: the starts 18, 18.333…, 18.667…, 19, 19.333…, 19.667… are 1/3 s apart, so a
   half-open window of length 1 contains at most 3 of them. A lightning start is at least
   5.33 s from the nearest lamp start (12 to 18, 20 to 28 are the gaps; the lamp starts end at
   19.667) and 16 s or more from the other bolt, so a window that holds a lightning start
-  holds no other flash. The total is therefore at most 3.
+  holds no other flash. The total is therefore at most 3, and with the lamp only (task 22.3)
+  it is at most 3 for the same reason.
 - The no-overlap check compares the intervals `[start, end)` of every lamp flash with those of
   every lightning flash (17.41): lamp flashes cover `[18, 20)` and lightning flashes
   `[12, 12.6)` and `[28, 28.6)`, which are disjoint, also across the restart at 40 s.
@@ -951,7 +1026,8 @@ export const LAMP_HALO_MAX_VB = 16;             // 17.30, halo diameter cap in v
   it returns `{ lamp: Keyframe[] }` only and needs no lightning code. Task 22.4 extends it to
   `{ lamp: Keyframe[]; leftBolt: Keyframe[]; rightBolt: Keyframe[] }`. For example the lamp
   dip k starts at `(18 + k/3) / 40 × 100 %`, its low point is half a dip later, and the left
-  bolt rises at `12/40 = 30 %`, peaks at `30.25 %` and is 0 again at `31.5 %`. The CSS gets
+  bolt (task 22.4) rises at `12/40 = 30 %`, peaks at `12.1/40 = 30.25 %` and is 0 again at
+  `12.6/40 = 31.5 %`. The CSS gets
   these from `nightSkyKeyframes()` (a generated `<style>` string or a style object), so no
   number is written twice.
 - `nightSkyMotion(reducedMotion)` is not changed by this extension.
@@ -1072,44 +1148,113 @@ no animation style, the same rule as the Swing.
   active and exactly 0.2 otherwise, and is never above 0.2. A release never changes `on`
   (never turns Music on). Releasing an id twice gives the same state as releasing it once.
   Adding and then releasing the same id restores the previous target.
-- **Property-based (fast-check), `nightSky.ts` lamp and lightning** (17.28 to 17.42): for any
-  time, width, height and reduced-motion setting: `lampBrightness` is 0 when not
-  `swingEnabled` (width at least 1280 and height − 213 above 0); when drawn it is within
-  [0.25, 1], exactly 1 outside 18 s to 20 s and with reduced motion, and has exactly
-  `LAMP_DIM_COUNT` minima between 18 s and 20 s (sampled finely); `lightningOpacity` is
-  within [0, 0.6], 0 outside the strike windows, 0 when not drawn and with reduced motion,
-  peaks at 12 s (left) and 28 s (right), and has one flash per strike with no second rise;
-  `flashCount` never exceeds 3 in any 1 s window `[w, w+1)` modulo 40 s, including windows
-  that cross the restart; the lamp dim window and either lightning flash never overlap.
-  The counting rule is the working definition in "Lamp post and lightning" and needs user
-  confirmation.
-- **Unit (Vitest), `musicLoop.ts`** (19.2 to 19.6): the length is exactly 24 × sampleRate;
+  `micWaitMs` (19.29, 19.30): for any inputs the result is always in [0, 60] and never
+  increases as `nowMs` increases. It is 0 when Music is silent, off or there is no provider
+  (`audibleNow` false and `silentDeadlineMs` null), exactly 60 when `audibleNow` is true, and
+  only the remaining time `clamp(silentDeadlineMs − nowMs, 0, 60)` during a ramp (a second
+  hold waits until 60 ms after the ramp started, and 0 once that moment has passed).
+- **Property-based (fast-check), `nightSky.ts` lamp, task 22.3** (17.28 to 17.36, 17.41 to
+  17.44, lamp only, no lightning code needed): for any time, width, height and
+  reduced-motion setting: `lampBrightness` is 0 when not `swingEnabled` (width at least 1280
+  and height − 213 above 0); when drawn it is within [0.25, 1], exactly 1 outside 18 s to 20 s
+  and with reduced motion, and has exactly `LAMP_DIM_COUNT` minima between 18 s and 20 s
+  (sampled finely). `lampHaloDiameter` is at most 16 for every valid height, including
+  heights above 2813 px, and `diameter × (treeBoxHeight ÷ 520)` is at most 80. The exact lamp
+  flash starts are 18, 18⅓, 18⅔, 19, 19⅓ and 19⅔ s (`flashStarts` equals them, 17.43), and
+  the lamp-only `flashCount` never exceeds 3 in any 1 s window `[w, w+1)` modulo 40 s,
+  including windows that start exactly at a flash start, windows that cross the restart at
+  40 s and windows checked against the integer-thirds reference. `flashStarts` and
+  `flashCount` are empty or 0 when the lamp is not drawn and with reduced motion.
+- **Property-based (fast-check), `nightSky.ts` lightning and combined flashes, task 22.4**
+  (17.37 to 17.41, 17.43): `lightningOpacity` is within [0, 0.6], 0 outside the strike
+  windows, 0 when not drawn and with reduced motion, starts at 12 s (left) and 28 s (right),
+  peaks at 12.1 s (left) and 28.1 s (right), and has one flash per strike with no second
+  rise. `flashStarts` also holds the exact starts 12 and 28. The combined `flashCount` (lamp
+  and both bolts) never exceeds 3 in any 1 s window `[w, w+1)` modulo 40 s, including windows
+  that start exactly at a flash start and windows that cross the restart; the lamp dim
+  window and either lightning flash never overlap. The counting rule is the approved
+  definition in "Lamp post and lightning".
+- **Unit (Vitest), `musicLoop.ts`** (19.2 to 19.6): the main tests run at `MUSIC_LOOP_RATE`
+  and the length is also checked at other rates; the wind RMS at 24 kHz is within 15% of
+  the wind RMS at 48 kHz; the length is exactly 24 × sampleRate;
   two calls return identical samples; every sample is finite; RMS is within a tolerance of
   0.18; the peak is below 0.88; the wrap is smooth (the jump between the last and first
   samples, and the RMS difference between the first and last 50 ms, are not larger than the
-  same measures inside the loop); every note and bell attack lasts at least 20 ms. The
+  same measures inside the loop); the wind layer is built from 24 s plus 1 s of filtered
+  noise, crossfaded so that the last output sample leads into the first, and the result is
+  exactly 24 s; every note and bell attack lasts at least 20 ms. The
   existing `focusAudio` tests stay as they are and must keep passing (19.7).
-- **Engine, provider and component (Vitest + RTL, mocked `AudioContext` factory)**
-  (Requirement 19): no `AudioContext` exists before the button click; one engine and one
-  context across route changes (`MemoryRouter` navigation); Music is off after a remount and
-  nothing is stored; the 50 ms silence and the 2 s fade-in are read from the recorded gain
-  automation; a hold interrupts a fade-in in progress; turning Music on during a hold stays
-  silent until release; overlapping holds; releasing a hold while Music is off never turns it
-  on; the player holds for playing, paused and flipping and releases for stopped, finished and
-  unmount; the recall hold is taken before `getUserMedia` is called (call order checked with
-  a spy) and is released on permission denied, cancel, stop, auto-stop, stale attempt and
-  unmount; every J-card way to end playback (ends, stop, load failure, no recording, unmount)
-  and switching rows keep the new row's hold; Web Audio failure leaves Music off without
-  breaking the app; without a provider the hooks do nothing; the header button has
-  `aria-label`, `aria-pressed`, an icon and the text label (640 px and wider), and at 360 px
-  it causes no overlap. Every existing audio test is kept.
-- **Component (Vitest + RTL), `NightSky` lamp and lightning** (17.28 to 17.42), at 1440x900,
-  1440x200, 1024x768, 480 px and with reduced motion: at 1440x900 the lamp post and halo are in
-  the `RightTree` SVG, a bolt is in each tree SVG and before the tree paths, the lamp and bolt
-  animations have a `40s` duration; at 1440x200, 1024x768 and 480 px there is no lamp, no halo
-  and no bolt; with reduced motion there is no bolt and the lamp is present with no animation
-  class and no animation style. The look of the lamp, the halo size on large windows and the
-  bolt shape are checked by eye.
+- **Engine (Vitest, mocked `AudioContext` factory, task 22.1)** (19.2, 19.11 to 19.19,
+  19.36 to 19.39): no `AudioContext` exists and no loop is generated before `turnOn()`; the
+  `AudioBuffer` is 24 s long at 24000 Hz even when `ctx.sampleRate` is 48000 or 96000; a
+  second engine reuses the cached loop data and each buffer is a copy; the `AudioParam` mock
+  follows the spec for `cancelAndHoldAtTime`, a hold long after the fade-in has finished
+  fades from 0.2 over 50 ms (about 0.1 after 25 ms, exactly 0 after 50 ms) and the engine
+  never calls `cancelAndHoldAtTime`; the gain value is 0 before the
+  source starts, including when Music is turned on during a hold, and a hold keeps it at
+  exactly 0 with no fade-in scheduled; a new hold taken while `resume()` is pending keeps the
+  Music silent when the source starts; the 50 ms silence and the 2 s fade-in are read from the
+  recorded gain automation; a hold interrupts a fade-in; `applyTarget()` before the source
+  starts only stores the target and schedules nothing; off and on again reuses one context
+  and the factory is called once; `turnOn()` while Music is on starts no second source;
+  `turnOff()` stops and disconnects the source and does not suspend or close the context; a
+  context that cannot be reused is closed before another is created, so there are never two
+  open contexts; every context-state rule: "suspended" before the first run does not turn
+  Music off (19.36), a `resume()` rejection or a stop after running turns Music off until the
+  next click (19.37), turning Music off while `resume()` is pending never starts it later
+  (19.38), the engine's own cleanup state changes are ignored (19.39), `hasRun` is reset on
+  every `turnOn()` and is true at once for a running context; late `resume()` results
+  (resolve and reject) and late `statechange` events from an older turn-on attempt or an old
+  context are ignored; `close()` can be called twice, and after `close()` a click creates a
+  new context and Music plays; turning Music off partway through a fade-in, adding a hold,
+  then turning Music on again uses a new `GainNode` that stays at exactly 0, and the old
+  `GainNode` is disconnected; the `micWaitMs` inputs (`isAudible`, `silentDeadlineMs`) with
+  an injected wall clock.
+- **Provider, player, microphone, J-card and button (Vitest + RTL, mocked `AudioContext`
+  factory, task 22.2)** (19.8 to 19.35, 19.40, 19.41): the provider is tested inside
+  `React.StrictMode` (mount, unmount, mount again): the engine subscription still works, a
+  click then turns Music on, and there is never a second open context; a real unmount and
+  remount starts with Music off and nothing stored; no `AudioContext` before the button
+  click; one engine and one context across route changes (`MemoryRouter` navigation); a
+  context that stops after running sets Music to off, and a later hold release does not
+  restart it; releasing a hold while Music is off never turns it on; overlapping holds.
+  Player: the hold is taken for playing, paused and flipping and released for stopped,
+  finished and unmount; changing between playing, paused and flipping keeps the same hold
+  (no release and no new acquire); focus audio calls (start, stop, volume) do not change
+  because of Music holds. Microphone (19.29 to 19.35): no wait when Music is off, silent or
+  there is no provider, and `getUserMedia` is called synchronously in `begin()`; a 60 ms
+  `setTimeout` wait when Music is audible, and only the remaining time for a second hold
+  during the ramp; cancel and unmount during the wait release the hold and never call
+  `getUserMedia`; cancel and unmount while `getUserMedia` is pending keep the hold until the
+  request settles, followed by both success (tracks stopped, then release) and denial
+  (release); overlapping attempts never release each other's hold; every error (denied,
+  `MediaRecorder` constructor, `recorder.start()`) stops the tracks, releases the hold and
+  shows the typing fallback for a current mounted attempt; the order is "music silent,
+  `getUserMedia` called, tracks stopped, hold released" (call order checked with spies); a
+  cancelled or unmounted attempt keeps its hold until its pending request settles; `finish()`
+  releases after `recorder.stop()` and stopping the tracks, without waiting for the save.
+  J-card (19.23, 19.24, 19.40): the new hold is taken before `stopActive()`; Stop takes no
+  new hold; load failure, no recording, playback end and stop each release only their own
+  attempt's hold; unmounting while loading keeps the hold until loading settles and the
+  handle has been stopped; unmounting during playback stops playback, then releases; two rows
+  loading and finishing in either order never leave a moment without a hold. Without a
+  provider the hooks do nothing and existing component tests stay green; Web Audio failure
+  shows Music off without breaking the app. Button: it is directly before Settings in the DOM,
+  has the classes `h-10 w-10 shrink-0`, the fixed `aria-label="Background music"` in both
+  states, `aria-pressed` true or false, and a different icon for on and off; there are no
+  "Music on" or "Music off" visible text tests (the `title` may say it). jsdom does not check
+  layout. Layout (19.9, 19.10, 19.41) is checked only in a real browser (see the browser
+  checks above). Every existing audio test is kept.
+- **Component (Vitest + RTL), `NightSky` lamp (task 22.3) and lightning (task 22.4)**
+  (17.28 to 17.44), at 1440x900, 1440x200, 1024x768, 480 px and with reduced motion: at
+  1440x900 the lamp post and halo are in the `RightTree` SVG and the lamp animation has a
+  `40s` duration (22.3); with lightning built, a bolt is in each tree SVG before the tree
+  paths and the bolt animations have a `40s` duration (22.4); at 1440x200, 1024x768 and 480 px
+  there is no lamp, no halo and no bolt; with reduced motion there is no bolt and the lamp is
+  present with no animation class and no animation style. The look of the lamp, the halo
+  size on large windows and the bolt shape are checked by eye, and in a real browser at
+  1280x720, 1440x900 and 1920x1080 and with reduced motion (the lamp must be easy to see and
+  must not touch the tree).
 - **Unit/API (pytest)**: each endpoint, listener scoping, 400/403/409/422 paths, recall text
   not stored.
 - **Component (Vitest + RTL)**: keyboard controls, reduced-motion fallbacks, Recorder

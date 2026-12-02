@@ -1,5 +1,6 @@
 import { BrowserRouter } from "react-router-dom";
 import Layout from "./components/Layout";
+import MusicProvider from "./components/MusicProvider";
 
 /**
  * Base layout and routes (task 7.4):
@@ -10,7 +11,9 @@ import Layout from "./components/Layout";
 export default function App() {
   return (
     <BrowserRouter>
-      <Layout />
+      <MusicProvider>
+        <Layout />
+      </MusicProvider>
     </BrowserRouter>
   );
 }

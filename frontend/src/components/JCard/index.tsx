@@ -8,11 +8,25 @@ import { predictFromWire, predictStrength, relativeReview } from "../../domain/s
 import { condition as conditionOf } from "../../domain/strength";
 import { useVirtualClock } from "../../hooks/useVirtualClock";
 import ConditionText from "../ConditionText";
+import { useMusicHolds } from "../MusicProvider";
 import RecallPanel from "../RecallPanel";
 import TapeSpirit from "../TapeSpirit";
 
 /** Only one recording plays at a time on the page. */
-let active: { handle: PlaybackHandle; onStopped: () => void } | null = null;
+let active: { handle: PlaybackHandle; onStopped: () => void; attempt: number } | null = null;
+
+/**
+ * One Music hold per play attempt (19.23, 19.24, 19.40). The release closures live at
+ * module level so a hold can be released after the row that took it has unmounted.
+ */
+let playSeq = 0;
+const holds = new Map<number, () => void>();
+
+function releaseHold(attempt: number): void {
+  const release = holds.get(attempt);
+  holds.delete(attempt);
+  release?.();
+}
 
 function stopActive(): void {
   const a = active;
@@ -20,6 +34,7 @@ function stopActive(): void {
   if (a) {
     a.handle.stop();
     a.onStopped();
+    releaseHold(a.attempt);
   }
 }
 
@@ -42,6 +57,7 @@ function TrackRow({
   const [playing, setPlaying] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const { acquire } = useMusicHolds();
   const mounted = useRef(true);
   const stoppedRef = useRef<() => void>(() => {});
   stoppedRef.current = () => {
@@ -87,9 +103,14 @@ function TrackRow({
     if (busy) return;
     setNote(null);
     if (playing) {
-      stopActive();
+      stopActive(); // Stop takes no new hold; it releases the playing attempt's hold
       return;
     }
+    // Take this attempt's hold from the Play press, before loading and before stopActive(),
+    // so there is never a moment without a hold (19.23, 19.40).
+    const attempt = ++playSeq;
+    holds.set(attempt, acquire(`jcard-play#${attempt}`).release);
+    let keep = false;
     stopActive();
     setBusy(true);
     try {
@@ -104,6 +125,7 @@ function TrackRow({
         onEnded: () => {
           ended = true;
           if (active?.onStopped === ownStop.current) active = null;
+          releaseHold(attempt);
           stoppedRef.current();
         },
       });
@@ -113,11 +135,13 @@ function TrackRow({
       }
       if (ended) return;
       stopActive();
-      active = { handle, onStopped: ownStop.current };
+      active = { handle, onStopped: ownStop.current, attempt };
+      keep = true;
       setPlaying(true);
     } catch {
       if (mounted.current) setNote("Could not play this recording");
     } finally {
+      if (!keep) releaseHold(attempt);
       if (mounted.current) setBusy(false);
     }
   }

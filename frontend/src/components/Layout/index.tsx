@@ -5,6 +5,7 @@ import { Link, NavLink, Route, Routes } from "react-router-dom";
 import { getSettings } from "../../api/tapes";
 import CassettePlayer from "../CassettePlayer";
 import JCard from "../JCard";
+import MusicButton from "../MusicButton";
 import NightSky from "../NightSky";
 import Recorder from "../Recorder";
 import SpookyDecor from "../SpookyDecor";
@@ -14,7 +15,7 @@ import TapeShelf from "../TapeShelf";
 /** Route links with aria-labels; active state shown by colour, not motion alone. */
 function NavLinks() {
   const linkClass = ({ isActive }: { isActive: boolean }) =>
-    `px-4 py-2 rounded-sm text-sm font-type transition-colors ${
+    `px-4 max-sm:px-3 py-2 rounded-sm text-sm font-type transition-colors ${
       isActive
         ? "bg-plum-800 text-label-orangeBright"
         : "text-plastic-300 hover:bg-plum-800 hover:text-ink"
@@ -74,8 +75,8 @@ export default function Layout() {
         Skip to main content
       </a>
       <header className="border-b border-plum-800 bg-plum-900/60">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-8 py-4 max-md:px-4">
-          <div className="flex items-center gap-3">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-8 py-4 max-md:px-4 max-sm:flex-wrap">
+          <div className="flex items-center gap-3 max-sm:flex-wrap">
             <Link
               to="/"
               aria-label="Cursed Cassette home, go to the tape shelf"
@@ -87,8 +88,9 @@ export default function Layout() {
             {demoMode && <DemoModeBadge />}
             {timeWarp && <TimeWarpBadge />}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 max-sm:ml-auto">
             <NavLinks />
+            <MusicButton />
             <SettingsPanel onDemoModeChange={setDemoMode} onTimeWarpChange={setTimeWarp} />
           </div>
         </div>
