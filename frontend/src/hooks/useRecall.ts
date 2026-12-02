@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as recordingStore from "../audio/recordingStore";
+import { useMusicHolds } from "../components/MusicProvider";
 
 export const MAX_RECORD_SECONDS = 90;
 export const MIN_GOOD_SECONDS = 30;
@@ -100,6 +101,11 @@ export function useRecall({ trackId, onTranscript, onRecordingChange }: UseRecal
   const takeRef = useRef<{ discard: boolean } | null>(null);
   const aliveRef = useRef(true);
   const attemptRef = useRef(0);
+  const { acquire } = useMusicHolds();
+  const acquireRef = useRef(acquire);
+  acquireRef.current = acquire;
+  /** Release closure of the attempt that is recording right now. */
+  const recordingHoldRef = useRef<(() => void) | null>(null);
 
   const announce = useCallback((on: boolean) => {
     if (announcedRef.current === on) return;
@@ -143,8 +149,13 @@ export function useRecall({ trackId, onTranscript, onRecordingChange }: UseRecal
           // ignore
         }
       }
-      teardown();
+      teardown(); // stops the stream tracks
       announce(false);
+      // Release only after the tracks are stopped, without waiting for onstop or the save
+      // (19.33). It is the hold of the recording attempt only, never a newer attempt's.
+      const hold = recordingHoldRef.current;
+      recordingHoldRef.current = null;
+      hold?.();
       if (aliveRef.current) setStatus(cancelled ? "idle" : "stopped");
     },
     [announce, teardown],
@@ -152,19 +163,35 @@ export function useRecall({ trackId, onTranscript, onRecordingChange }: UseRecal
 
   const begin = useCallback(async () => {
     const attempt = ++attemptRef.current;
+    const isCurrent = () => attempt === attemptRef.current && aliveRef.current;
+    // One Music hold per attempt, taken synchronously before the wait and before
+    // getUserMedia (19.21, 19.22). The release closure is local to this call, so an older
+    // attempt can never release a newer attempt's hold.
+    const { release, waitMs } = acquireRef.current(`recall#${attempt}`);
     setStatus("starting");
     setShortHint(false);
+    if (waitMs > 0) {
+      // Music was audible: wait for its 50 ms ramp (wall clock, 19.29).
+      await new Promise<void>((r) => setTimeout(r, waitMs));
+      if (!isCurrent()) {
+        release();
+        return;
+      }
+    }
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
-      if (attempt !== attemptRef.current || !aliveRef.current) return;
+      release();
+      if (!isCurrent()) return;
       setFallbackReason("Microphone access was denied, so type your recall instead.");
       setStatus("idle");
       return;
     }
-    if (attempt !== attemptRef.current || !aliveRef.current) {
+    if (!isCurrent()) {
+      // Cancelled or unmounted while pending: stop the tracks, then release (19.32).
       stream.getTracks().forEach((t) => t.stop());
+      release();
       return;
     }
 
@@ -173,12 +200,14 @@ export function useRecall({ trackId, onTranscript, onRecordingChange }: UseRecal
       recorder = new MediaRecorder(stream);
     } catch {
       stream.getTracks().forEach((t) => t.stop());
+      release();
       setFallbackReason("This browser cannot record audio, so type your recall instead.");
       setStatus("idle");
       return;
     }
     streamRef.current = stream;
     recorderRef.current = recorder;
+    recordingHoldRef.current = release;
     const take = { discard: false };
     takeRef.current = take;
     const chunks: Blob[] = [];
@@ -230,7 +259,20 @@ export function useRecall({ trackId, onTranscript, onRecordingChange }: UseRecal
 
     startedAtRef.current = Date.now();
     setElapsed(0);
-    recorder.start();
+    try {
+      recorder.start();
+    } catch {
+      // 19.34: stop everything, release the hold and show the typing fallback.
+      take.discard = true;
+      recorderRef.current = null;
+      takeRef.current = null;
+      teardown(); // clears the timer, aborts speech and stops the stream tracks
+      recordingHoldRef.current = null;
+      release();
+      setFallbackReason("This browser cannot record audio, so type your recall instead.");
+      setStatus("idle");
+      return;
+    }
     setStatus("recording");
     announce(true);
     timerRef.current = setInterval(() => {

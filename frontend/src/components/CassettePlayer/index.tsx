@@ -11,6 +11,7 @@ import { useGlitchTracks } from "../../hooks/useGlitchTracks";
 import BreakSkipToast from "../BreakSkipToast";
 import ConditionText from "../ConditionText";
 import GlitchSegment from "../GlitchSegment";
+import { useMusicHold } from "../MusicProvider";
 import RecPrompt from "../RecPrompt";
 import TapeSpirit from "../TapeSpirit";
 
@@ -163,6 +164,9 @@ function Player({ tape, onRecalled }: { tape: TapeWire; onRecalled: () => void }
   const flipping = player.status === "flipping";
   const ended = player.status === "finished" || player.status === "stopped";
   const canRec = player.recPromptTrackId !== null;
+  // Music stays silent for the whole session (19.20): ONE boolean, so changing between
+  // playing, paused and flipping keeps the same hold. Focus audio is not touched.
+  useMusicHold(playing || player.status === "paused" || flipping);
 
   const openRec = useCallback(() => setRecRequest((n) => n + 1), []);
 

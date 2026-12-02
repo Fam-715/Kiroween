@@ -494,7 +494,7 @@ tokens), and loads no image files (16.22, 16.23).
     fade-in, add a hold, then turn Music on again: a new `GainNode` is used and stays at
     exactly 0, and the old `GainNode` is disconnected. Keep all existing audio tests passing.
   - _Requirements: 19.1, 19.2, 19.3, 19.4, 19.5, 19.6, 19.7, 19.11, 19.13, 19.14, 19.15, 19.16, 19.17, 19.18, 19.19, 19.26, 19.28, 19.29, 19.30, 19.36, 19.37, 19.38, 19.39_
-- [ ] 22.2 `MusicProvider`, Music button and every hold, with integration tests (depends on 22.1)
+- [x] 22.2 `MusicProvider`, Music button and every hold, with integration tests (depends on 22.1)
   - The Music button, the provider's Music on state and all three holds (player, microphone,
     J-card) land together in this subtask. Do not merge or release the button, or any way to
     turn Music on, without all three holds in place, because Music could otherwise play over
@@ -539,6 +539,21 @@ tokens), and loads no image files (16.22, 16.23).
     menu fully on screen and the header height at 1280 px (about 72.7 px). Measure the delay
     between the first Music click and the first sound. Listen for a click or a gap where the
     loop restarts after 24 s.
+  - Task notes: code and jsdom tests are done (`tests/musicProvider.test.tsx`,
+    `tests/musicHolds.test.tsx`, helper `tests/musicHelpers.ts`). **Browser checks (19.41)
+    done manually** by Tan Jia Ying on 2026-12-02, in Chrome, with the backend and frontend
+    running locally. Results:
+    - Header at 1280 px: one row, no overlapping controls, no horizontal scrollbar, height
+      about 72 px. The Music button is directly before Settings.
+    - Header at 400 px: wraps onto two rows with no overlap.
+    - Widths 360, 640 and 768 px, with the Demo mode badge and the Settings menu open:
+      reported fine by Tan, no screenshots kept.
+    - Settings menu is fully on screen at desktop width.
+    - Music button: the first click starts the music with a gradual fade-in, about 3 seconds
+      until it is clearly audible. Clicking again stops it immediately. The icon changes
+      between the speaker with an x (off) and the speaker with waves (on).
+    - Loop restart at about 24 s: listened for about 60 seconds, seamless, no click and no gap.
+    - Not checked: the Demo time warp badge was not tested.
   - _Requirements: 19.8, 19.9, 19.10, 19.11, 19.12, 19.13, 19.14, 19.15, 19.16, 19.17, 19.18, 19.19, 19.20, 19.21, 19.22, 19.23, 19.24, 19.25, 19.26, 19.27, 19.29, 19.30, 19.31, 19.32, 19.33, 19.34, 19.35, 19.40, 19.41_
 - [ ] 22.3 Lamp post, Lamp light and timing (Requirement 17.28 to 17.36 and 17.41 to 17.44; 17.41 and 17.43 for the lamp only)
   - In `frontend/src/domain/nightSky.ts` add `NIGHT_SKY_CYCLE_SEC` (40), the lamp constants,

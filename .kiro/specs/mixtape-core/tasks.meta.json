@@ -654,6 +654,18 @@
         "chatSessionId": "sess_c1102dfa-d00c-44ae-a51c-f71f1ba7ffc0",
         "timestamp": 1796128894628
       }
+    ],
+    "22.2 `MusicProvider`, Music button and every hold, with integration tests (depends on 22.1)": [
+      {
+        "executionId": "94d462e4-ef3c-4366-8473-faba5347655d",
+        "chatSessionId": "sess_73444ab6-d027-4c4d-bdfd-3e3c8ccb6968",
+        "timestamp": 1796195428578
+      },
+      {
+        "executionId": "94d462e4-ef3c-4366-8473-faba5347655d",
+        "chatSessionId": "sess_73444ab6-d027-4c4d-bdfd-3e3c8ccb6968",
+        "timestamp": 1796197122321
+      }
     ]
   }
 }
