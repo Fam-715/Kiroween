@@ -112,7 +112,7 @@ export function nightSkyMotion(reducedMotion: boolean): MotionSettings {
   };
 }
 
-/** Lamp post and Lamp light (17.28 to 17.36, 17.41 to 17.44). Lamp only, no lightning here. */
+/** Lamp post, Lamp light and Lightning bolts (17.28 to 17.44). */
 export const NIGHT_SKY_CYCLE_SEC = 40;
 export const LAMP_DIM_START_SEC = 18;
 export const LAMP_DIM_END_SEC = 20;
@@ -125,10 +125,42 @@ export const FLASH_EPS = 1e-12;
 export const TREE_VIEWBOX_HEIGHT = 520;
 export const LAMP_HALO_MAX_VB = 16;
 
+/** Lightning bolts (17.37 to 17.40): one flash per strike, no second rise. */
+export const LIGHTNING_LEFT_STRIKE_SEC = 12;
+export const LIGHTNING_RIGHT_STRIKE_SEC = 28;
+export const LIGHTNING_RISE_SEC = 0.1;
+export const LIGHTNING_FADE_SEC = 0.5;
+export const LIGHTNING_PEAK_OPACITY = 0.6;
+
+export type LightningSide = "left" | "right";
+
 export interface FlashInterval {
   start: number;
   end: number;
-  kind: "lamp";
+  kind: "lamp" | "lightning";
+}
+
+function strikeSec(side: LightningSide): number {
+  return side === "left" ? LIGHTNING_LEFT_STRIKE_SEC : LIGHTNING_RIGHT_STRIKE_SEC;
+}
+
+/** Bolt opacity at time tSec of the 40 s cycle: 0 when not drawn, else 0 to 0.6. */
+export function lightningOpacity(
+  side: LightningSide,
+  tSec: number,
+  viewportWidth: number,
+  viewportHeight: number,
+  reducedMotion: boolean,
+): number {
+  if (!swingEnabled(viewportWidth, viewportHeight) || reducedMotion || !Number.isFinite(tSec)) return 0;
+  const t = ((tSec % NIGHT_SKY_CYCLE_SEC) + NIGHT_SKY_CYCLE_SEC) % NIGHT_SKY_CYCLE_SEC;
+  const d = t - strikeSec(side);
+  if (d < 0 || d >= LIGHTNING_RISE_SEC + LIGHTNING_FADE_SEC) return 0;
+  const o =
+    d < LIGHTNING_RISE_SEC
+      ? (d / LIGHTNING_RISE_SEC) * LIGHTNING_PEAK_OPACITY
+      : (1 - (d - LIGHTNING_RISE_SEC) / LIGHTNING_FADE_SEC) * LIGHTNING_PEAK_OPACITY;
+  return Math.min(LIGHTNING_PEAK_OPACITY, Math.max(0, o));
 }
 
 export interface OpacityKeyframe {
@@ -173,6 +205,10 @@ export function flashIntervals(
     const start = LAMP_DIM_START_SEC + k * LAMP_DIP_SEC;
     out.push({ start, end: start + LAMP_DIP_SEC, kind: "lamp" });
   }
+  for (const side of ["left", "right"] as const) {
+    const start = strikeSec(side);
+    out.push({ start, end: start + LIGHTNING_RISE_SEC + LIGHTNING_FADE_SEC, kind: "lightning" });
+  }
   return out;
 }
 
@@ -202,8 +238,12 @@ export function flashCount(
 
 const pct = (sec: number): number => Number(((sec / NIGHT_SKY_CYCLE_SEC) * 100).toFixed(4));
 
-/** Keyframes for the shared 40 s cycle, built from the constants above (17.36). Lamp only. */
-export function nightSkyKeyframes(): { lamp: OpacityKeyframe[] } {
+/** Keyframes for the shared 40 s cycle, built from the constants above (17.36). Lamp and both bolts. */
+export function nightSkyKeyframes(): {
+  lamp: OpacityKeyframe[];
+  leftBolt: OpacityKeyframe[];
+  rightBolt: OpacityKeyframe[];
+} {
   const lamp: OpacityKeyframe[] = [{ offsetPct: 0, opacity: 1 }];
   for (let k = 0; k < LAMP_DIM_COUNT; k++) {
     const s = LAMP_DIM_START_SEC + k * LAMP_DIP_SEC;
@@ -212,7 +252,18 @@ export function nightSkyKeyframes(): { lamp: OpacityKeyframe[] } {
   }
   lamp.push({ offsetPct: pct(LAMP_DIM_END_SEC), opacity: 1 });
   lamp.push({ offsetPct: 100, opacity: 1 });
-  return { lamp };
+  const bolt = (strike: number): OpacityKeyframe[] => [
+    { offsetPct: 0, opacity: 0 },
+    { offsetPct: pct(strike), opacity: 0 },
+    { offsetPct: pct(strike + LIGHTNING_RISE_SEC), opacity: LIGHTNING_PEAK_OPACITY },
+    { offsetPct: pct(strike + LIGHTNING_RISE_SEC + LIGHTNING_FADE_SEC), opacity: 0 },
+    { offsetPct: 100, opacity: 0 },
+  ];
+  return {
+    lamp,
+    leftBolt: bolt(LIGHTNING_LEFT_STRIKE_SEC),
+    rightBolt: bolt(LIGHTNING_RIGHT_STRIKE_SEC),
+  };
 }
 
 /** The keyframes as a CSS @keyframes rule. */

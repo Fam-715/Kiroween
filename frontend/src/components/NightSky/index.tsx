@@ -47,6 +47,10 @@ const NIGHT_CSS = `
 .ns-anim-fog { animation-name: ns-fog; animation-timing-function: ease-in-out; animation-iteration-count: infinite; animation-direction: alternate; }
 ${keyframesToCss("ns-lamp", nightSkyKeyframes().lamp)}
 .ns-anim-lamp { animation-name: ns-lamp; animation-timing-function: linear; animation-iteration-count: infinite; }
+${keyframesToCss("ns-bolt-left", nightSkyKeyframes().leftBolt)}
+${keyframesToCss("ns-bolt-right", nightSkyKeyframes().rightBolt)}
+.ns-anim-bolt-left { animation-name: ns-bolt-left; animation-timing-function: linear; animation-iteration-count: infinite; }
+.ns-anim-bolt-right { animation-name: ns-bolt-right; animation-timing-function: linear; animation-iteration-count: infinite; }
 `;
 
 /** Lamp post position in the Right tree viewBox (unmirrored), under the large branch. */
@@ -80,6 +84,32 @@ function LampScene({ animate, haloDiameter }: { animate: boolean; haloDiameter: 
         />
         <circle data-testid="night-sky-lamp-light" cx={LAMP.x} cy={LAMP.headY} r="3" className="fill-condition-worn" />
       </g>
+    </g>
+  );
+}
+
+/**
+ * One thin jagged Lightning bolt (17.37 to 17.40), drawn first so it sits behind the tree.
+ * Opacity only, on the shared 40 s cycle. Small relative to the gutter, no glow or filter.
+ */
+function Bolt({ side }: { side: "left" | "right" }) {
+  return (
+    <g
+      data-testid={`night-sky-bolt-${side}`}
+      aria-hidden="true"
+      pointerEvents="none"
+      className={`ns-anim-bolt-${side}`}
+      style={{ animationDuration: `${NIGHT_SKY_CYCLE_SEC}s`, opacity: 0 }}
+    >
+      <path
+        d="M70 20 L56 70 L72 78 L52 140 L68 146 L46 210"
+        className="stroke-plastic-100"
+        fill="none"
+        strokeWidth={2}
+        strokeLinejoin="miter"
+        strokeLinecap="butt"
+        vectorEffect="non-scaling-stroke"
+      />
     </g>
   );
 }
@@ -217,6 +247,7 @@ export default function NightSky() {
   const width = swingWide ? SWING_MIN_WIDTH : wide ? DESKTOP_MIN_WIDTH : 0;
   const variant = treeVariant(width, height);
   const showSwing = swingEnabled(width, height);
+  const showBolt = showSwing && animate;
   const showGhost = swingGhostEnabled(width, height, reduced);
   const boxStyle = {
     top: `${HEADER_HEIGHT_PX}px`,
@@ -365,6 +396,7 @@ export default function NightSky() {
               preserveAspectRatio="xMinYMax meet"
               focusable="false"
             >
+              {showBolt && <Bolt side="left" />}
               <TreeShape outline />
               {showSwing && <SwingScene animate={animate} ghost={showGhost} />}
             </svg>
@@ -376,6 +408,7 @@ export default function NightSky() {
               preserveAspectRatio="xMaxYMax meet"
               focusable="false"
             >
+              {showBolt && <Bolt side="right" />}
               <g transform="translate(128 0) scale(-1 1)">
                 <TreeShape outline />
               </g>

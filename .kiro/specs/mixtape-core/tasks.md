@@ -418,7 +418,7 @@ tokens), and loads no image files (16.22, 16.23).
     disabled rule exists; no `url(` points at a file.
   - _Requirements: 18.1, 18.2, 18.3, 18.4, 18.5, 18.6, 18.7, 18.8_
 
-- [ ] 22. Haunted atmosphere (Requirements 19 and 17)
+- [x] 22. Haunted atmosphere (Requirements 19 and 17)
   - Task 22 is numbered after task 21 only because tasks 18 to 21 already existed. Do it
     after task 21 and before task 18. It is frontend only and loads no image files, no audio
     files and no packages. Every subtask must leave `npm test`, `tsc -b` and `npm run build`
@@ -600,7 +600,7 @@ tokens), and loads no image files (16.22, 16.23).
     - Not checked: the exact post position by eye at x=40, y=300 to 520 in the viewBox,
       beyond the visual check above.
   - _Requirements: 17.16, 17.17, 17.18, 17.20, 17.28, 17.29, 17.30, 17.31, 17.32, 17.33, 17.34, 17.35, 17.36, 17.41, 17.42, 17.43, 17.44_
-- [ ] 22.4 Lightning bolts and flash safety (Requirement 17.37 to 17.43; depends on 22.3)
+- [x] 22.4 Lightning bolts and flash safety (Requirement 17.37 to 17.43; depends on 22.3)
   - In `frontend/src/domain/nightSky.ts` add the lightning constants and `lightningOpacity(side,
     tSec, width, height, reducedMotion)`. Extend the task 22.3 `nightSkyKeyframes` (to
     `{ lamp, leftBolt, rightBolt }`), `flashIntervals`, `flashStarts` and `flashCount` so they

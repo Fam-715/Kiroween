@@ -7,7 +7,9 @@ import {
   NIGHT_SKY_CYCLE_SEC,
   TREE_VIEWBOX_HEIGHT,
   flashCount,
+  flashIntervals,
   flashStarts,
+  lightningOpacity,
   lampBrightness,
   lampHaloDiameter,
   nightSkyKeyframes,
@@ -56,8 +58,8 @@ describe("nightSky lamp (task 22.3)", () => {
     );
     const starts = flashStarts(1440, 900, false);
     const expected = [18, 18 + 1 / 3, 18 + 2 / 3, 19, 19 + 1 / 3, 19 + 2 / 3];
-    expect(starts).toHaveLength(6);
-    starts.forEach((s, i) => expect(s).toBeCloseTo(expected[i], 9));
+    expect(starts).toHaveLength(8);
+    expected.forEach((e, i) => expect(starts[i]).toBeCloseTo(e, 9));
     const windows = fc.oneof(
       fc.double({ min: -100, max: 100, noNaN: true }),
       fc.constantFrom(...starts, 39.5, 39.999, 0),
@@ -69,9 +71,54 @@ describe("nightSky lamp (task 22.3)", () => {
     expect(flashCount(1000, 900, false, 18)).toBe(0);
   });
 
-  it("builds lamp keyframes only, from the constants", () => {
+  // **Validates: Requirements 17.37, 17.38, 17.39, 17.41, 17.42, 17.43**
+  it("Property: lightning and lamp flashes are safe together", () => {
+    const sides = fc.constantFrom("left" as const, "right" as const);
+    fc.assert(
+      fc.property(sides, timeArb, widthArb, heightArb, fc.boolean(), (side, t, w, h, r) => {
+        const o = lightningOpacity(side, t, w, h, r);
+        if (o < 0 || o > 0.6) return false;
+        if (!swingEnabled(w, h) || r) return o === 0;
+        const m = ((t % 40) + 40) % 40;
+        const s = side === "left" ? 12 : 28;
+        return m >= s && m < s + 0.6 ? true : o === 0;
+      }),
+    );
+    expect(lightningOpacity("left", 12, 1440, 900, false)).toBe(0);
+    expect(lightningOpacity("right", 28, 1440, 900, false)).toBe(0);
+    expect(lightningOpacity("left", 12.1, 1440, 900, false)).toBeCloseTo(0.6, 9);
+    expect(lightningOpacity("right", 28.1, 1440, 900, false)).toBeCloseTo(0.6, 9);
+    expect(lightningOpacity("left", 28.1, 1440, 900, false)).toBe(0);
+    // One flash: rises to the peak, then never increases again.
+    for (const [side, s] of [["left", 12], ["right", 28]] as const) {
+      let prev = 0.6;
+      for (let t = s + 0.1; t < s + 0.7; t += 0.005) {
+        const o = lightningOpacity(side, t, 1440, 900, false);
+        expect(o).toBeLessThanOrEqual(prev + 1e-9);
+        prev = o;
+      }
+    }
+    const starts = flashStarts(1440, 900, false);
+    expect(starts).toContain(12);
+    expect(starts).toContain(28);
+    const windows = fc.oneof(
+      fc.double({ min: -100, max: 100, noNaN: true }),
+      fc.constantFrom(...starts, 11.5, 27.999, 39.5, 39.999, 0),
+    );
+    fc.assert(
+      fc.property(windows, widthArb, heightArb, fc.boolean(), (t, w, h, r) => flashCount(w, h, r, t) <= 3),
+    );
+    const iv = flashIntervals(1440, 900, false);
+    const lamp = iv.filter((f) => f.kind === "lamp");
+    const bolt = iv.filter((f) => f.kind === "lightning");
+    expect(bolt).toHaveLength(2);
+    for (const l of lamp) for (const b of bolt) expect(l.end <= b.start || b.end <= l.start).toBe(true);
+    expect(flashIntervals(1440, 900, true)).toHaveLength(0);
+  });
+
+  it("builds lamp and bolt keyframes from the constants", () => {
     const kf = nightSkyKeyframes();
-    expect(Object.keys(kf)).toEqual(["lamp"]);
+    expect(Object.keys(kf)).toEqual(["lamp", "leftBolt", "rightBolt"]);
     expect(kf.lamp.filter((f) => f.opacity === 0.25)).toHaveLength(6);
     expect(kf.lamp[0].offsetPct).toBe(0);
     expect(kf.lamp[kf.lamp.length - 1].offsetPct).toBe(100);
