@@ -133,7 +133,7 @@ scoring, stability and strength, and applies each event once (idempotent on
     Save has been pressed once. Backend and Recorder tests added.
   - _Requirements: 2.9_
 
-- [ ] 9. Player
+- [x] 9. Player
 - [x] 9.1 `useTapePlayer` state machine with timestamp-based countdown and reload resume
   - Property tests: countdown never negative or above the item duration; every item ends in
     exactly one state for any button sequence.
@@ -631,7 +631,7 @@ tokens), and loads no image files (16.22, 16.23).
     22.2). 22.4 depends on 22.3, so 22.3 cannot be dropped alone while 22.4 is kept. If only
     22.4 is dropped, the lamp must still meet 17.41 and 17.43.
 
-- [ ] 18. Deploy and polish
+- [x] 18. Deploy and polish
   - Deploy backend (Render) with `ALLOW_TIME_WARP=true`, and frontend (Vercel). Set env vars.
   - Smoke test on desktop and phone (HTTPS microphone permission, Chrome speech, Firefox
     typing fallback). Also check the Decor strip does not cover buttons on a phone-width
