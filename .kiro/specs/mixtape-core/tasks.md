@@ -641,11 +641,15 @@ tokens), and loads no image files (16.22, 16.23).
         margins without covering text or buttons. Check the 👻 pointer on desktop (larger over
         buttons, the text cursor in text fields), the normal cursor on touch, and that reduced
         motion stops the swing and hides the swing ghost.
+        Check the Music button is off on load, turns on and off, and goes silent while the
+        player runs and while recording. At 1280 px and wider, check the lamp post and
+        lightning stay in the side margins, and with reduced motion on there is no lightning
+        and the lamp is steady.
   - Write README setup steps and a judge guide (Demo mode, Load sample tape, Demo time warp).
   - Record the demo video using the sample tape and time warp, and capture screenshots for
     Devpost.
   - Deploy early (day 9 at the latest) and keep days 10–11 for polish and the write-up.
-  - _Requirements: all MVP, 16, 17, 18_
+  - _Requirements: all MVP, 16, 17, 18, 19_
 
 ## Optional (only if time allows, in priority order)
 

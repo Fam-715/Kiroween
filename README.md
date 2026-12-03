@@ -27,8 +27,12 @@ and the tape is restored. Forget it and the tape warps, hisses and haunts your s
 8. **Spooky atmosphere**: candles, jack-o'-lanterns and a spider web with a crawling spider
    along the bottom of every page. With reduced motion turned on, everything stays still.
 9. **Haunted night sky**: a full moon over a graveyard behind every page. On wide screens
-   there are also two dead trees and a swing with a faint ghost. On a computer, the mouse
-   pointer is a 👻.
+   there are also two dead trees and a swing with a faint ghost. Also on wide screens, a lamp
+   post in the right margin has a light that flickers briefly every 40 seconds, and a
+   lightning bolt strikes once in each side margin. On a computer, the mouse pointer is a 👻.
+10. **Haunted music**: a Music button (speaker icon) in the header plays a quiet, original
+   haunted loop made live in your browser, with no audio files. It is off every time the page
+   loads, and it goes silent by itself while the player is running or you are recording.
 
 No sign-up needed. Open the app and start recording.
 
@@ -116,11 +120,11 @@ The whole app was built in Kiro by a team of three students. Everything Kiro use
 
 | Kiro feature | Where | How we used it |
 |---|---|---|
-| **Spec-driven development** | [`.kiro/specs/mixtape-core/`](.kiro/specs/mixtape-core) | 18 requirements → design → task list. Every feature was built with **Start task** from the spec, one branch and one pull request per task. When we changed a rule (for example, a failed recall now floors at Warped instead of killing the track), we changed the requirement first and let Kiro update the design, code and tests together. Even the late "spooky atmosphere" (wooden shelf, ghosts, candles) went in as Requirement 16 with its own tasks, and Kiro flagged that it contradicted an older requirement before any code was written. |
+| **Spec-driven development** | [`.kiro/specs/mixtape-core/`](.kiro/specs/mixtape-core) | 19 requirements → design → task list. Every feature was built with **Start task** from the spec, one branch and one pull request per task. When we changed a rule (for example, a failed recall now floors at Warped instead of killing the track), we changed the requirement first and let Kiro update the design, code and tests together. Even the late "spooky atmosphere" (wooden shelf, ghosts, candles) went in as Requirement 16 with its own tasks, and Kiro flagged that it contradicted an older requirement before any code was written. |
 | **Spec review** | requirements.md, design.md | Before writing code, we asked Kiro for a read-only consistency check of requirements, design and tasks. It found 7 real issues, including a double penalty from a repeated "stop" event. |
 | **Steering** | [`.kiro/steering/`](.kiro/steering) | `product.md`, `tech.md` and `structure.md` are always included, so Kiro knows the product and vocabulary (tape, side, track, interlude). `design-system.md` loads only for frontend files (`fileMatch`). We added rules when Kiro went wrong, such as "edit files with Kiro's file tools, not shell scripts". |
 | **Agent hooks** | [`.kiro/hooks/spec-coverage-check.json`](.kiro/hooks/spec-coverage-check.json) | A read-only hook runs whenever `requirements.md` or `design.md` is saved and reports requirements that no task covers. It caught a real gap: the rule that time warp must not speed up the focus timer had no task. |
-| **Property-based testing** | `backend/tests/`, `frontend/tests/` | Every requirement has a property statement. Kiro wrote Hypothesis and fast-check tests for them: strength stays between 0 and 100 and never rises on its own, tapes always fit their side, duplicate network events apply only once, the frontend maths matches the backend, and the shelf layout places every tape exactly once. In total: 111 backend and 249 frontend tests. |
+| **Property-based testing** | `backend/tests/`, `frontend/tests/` | Every requirement has a property statement. Kiro wrote Hypothesis and fast-check tests for them: strength stays between 0 and 100 and never rises on its own, tapes always fit their side, duplicate network events apply only once, the frontend maths matches the backend, and the shelf layout places every tape exactly once. In total: 111 backend and 348 frontend tests. |
 | **Custom agent** | [`.kiro/agents/pbt-reviewer.md`](.kiro/agents/pbt-reviewer.md) | A read-only reviewer that compares our code and tests with the spec's properties and lists missing property tests. |
 | **MCP** | [`.kiro/settings/mcp.json`](.kiro/settings/mcp.json) | The fetch MCP server let Kiro check our browser API research (Web Speech, MediaRecorder, IndexedDB) against MDN. |
 
